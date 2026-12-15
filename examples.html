@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimRUN examples | Industry problems, simulated</title>
+<meta name="description" content="Five industry problems modelled and solved with SimRUN: a payments brownout, a ledger failover, a flash sale, a dispatch backlog and a Black Friday checkout sized by the optimizer.">
+<link rel="icon" type="image/svg+xml" href="brand/favicon.svg">
+<link rel="stylesheet" href="site.css">
+<script defer src="examples-data.js"></script>
+<script defer src="site.js"></script>
+<script defer src="examples.js"></script>
+</head>
+<body>
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="index.html" aria-label="SimRUN home"><img src="brand/simrun.svg" alt="simrun" width="118" height="28"></a>
+  <nav aria-label="Main">
+    <a href="how-it-works.html">How it works</a>
+    <a href="examples.html" aria-current="page">Examples</a>
+    <a href="use-cases.html">Use cases</a>
+    <a href="get-started.html">Get started</a>
+  </nav>
+  <a class="cta" href="index.html#install">Install</a>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap">
+  <p class="eyebrow">Examples</p>
+  <h1>Five hard questions, answered before production.</h1>
+  <p class="lede">Each example below is a real SimRUN model of a problem teams face in payments, banking, retail, delivery and e-commerce. We ran each design in each scenario with replications, and every number on this page comes from those runs. The models are in the SimRUN repository under <code>examples/industry</code>, so you can run them yourself and get the same numbers.</p>
+  <div class="cards five" style="margin-top:44px">
+    <a class="card" href="#payments"><span class="tag">Payments</span><h3>The card network slows down</h3><p>Retries, a circuit breaker or a shorter queue: which keeps authorizations flowing?</p><span class="more" data-teaser="payments"></span></a>
+    <a class="card" href="#ledger"><span class="tag">Banking</span><h3>A zone fails under the ledger</h3><p>Does the failover lose money that was already confirmed, and what does it cost to lose none?</p><span class="more" data-teaser="ledger"></span></a>
+    <a class="card" href="#flash"><span class="tag">Retail</span><h3>A flash sale triples traffic</h3><p>A bigger cache or a bigger database, and what happens if the cache restarts mid-sale?</p><span class="more" data-teaser="flash_sale"></span></a>
+    <a class="card" href="#dispatch"><span class="tag">Delivery</span><h3>Orders pile up at dinner time</h3><p>More dispatchers, more partitions, or both?</p><span class="more" data-teaser="dispatch"></span></a>
+    <a class="card" href="#checkout"><span class="tag">E-commerce</span><h3>Size the Black Friday checkout</h3><p>The cheapest design that survives the peak and a zone outage, found by the optimizer.</p><span class="more" data-teaser="checkout"></span></a>
+  </div>
+</div></section>
+
+<!-- 1 ------------------------------------------------------------------------------------------------ -->
+<section class="case" id="payments"><div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">Payments · card authorization</p>
+      <h2>The card network slows down at peak.</h2>
+      <p class="question">A payment gateway authorizes 1,500 card payments a second. Every one passes a fraud check and then goes to the card network. At 60 s the network becomes three times slower for 30 s. The gateway gives each authorization 1 s and retries twice. What keeps payments flowing, and what comes back fastest afterwards?</p>
+    </div>
+    <p class="verdict" id="v-payments"></p>
+  </header>
+  <div class="grid2">
+    <figure class="figure"><h3>The system</h3><svg id="a-payments" viewBox="0 0 640 260" role="img" aria-label="Merchants, gateway, fraud service and card network"></svg></figure>
+    <figure class="figure"><h3>Authorizations approved per second (one replication)</h3><svg id="c-payments" viewBox="0 0 640 300" role="img" aria-label="Approved authorizations per second for each design"></svg><div class="legend" id="l-payments"></div></figure>
+  </div>
+  <table class="data" id="t-payments"></table>
+  <div class="notes">
+    <p><b>Why naive fails.</b> The network's queue holds 4,000 requests, which is several seconds of work at the reduced speed. Every authorization waits longer than the gateway's 1 s timeout, so the network does work that nobody is waiting for any more, and the retries add to the queue.</p>
+    <p><b>What helps.</b> A short queue (300) turns long waits into fast rejections. The network then spends its capacity on requests that can still succeed, and the backlog is gone the moment it recovers. The breaker alone mostly turns slow failures into fast ones.</p>
+    <p><b>What to take away.</b> Under overload, a bounded queue beats a deep one. The breaker earns its keep after the fault, keeping the tail short while the network recovers. SimRUN shows this as the phase table: before, during and after the fault.</p>
+  </div>
+  <details class="source"><summary>The model and the experiment</summary><pre class="code" id="src-payments"></pre></details>
+  <p class="reproduce">Reproduce: <code>simrun experiment examples/industry/payments_experiment.sim</code></p>
+</div></section>
+
+<!-- 2 ------------------------------------------------------------------------------------------------ -->
+<section class="case" id="ledger"><div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">Banking · ledger replication</p>
+      <h2>A zone fails under the ledger.</h2>
+      <p class="question">A transfers service writes 2,000 ledger entries a second to a database with a leader in zone eu-1a and followers in eu-1b and eu-1c. At 60 s zone eu-1a goes down for 60 s and a follower takes over after 15 s. With asynchronous replication, are transfers that were already confirmed lost? What does confirming only after one follower has the write cost?</p>
+    </div>
+    <p class="verdict" id="v-ledger"></p>
+  </header>
+  <div class="grid2">
+    <figure class="figure"><h3>The system</h3><svg id="a-ledger" viewBox="0 0 640 260" role="img" aria-label="Transfers service writing to a replicated ledger across three zones"></svg></figure>
+    <figure class="figure"><h3>Confirmed transfers lost in the failover, per replication</h3><svg id="c-ledger" viewBox="0 0 640 300" role="img" aria-label="Lost writes per replication for each replication mode"></svg></figure>
+  </div>
+  <table class="data" id="t-ledger"></table>
+  <div class="notes">
+    <p><b>Where the loss comes from.</b> With asynchronous replication the leader confirms a write before any follower has it. Writes confirmed in the last moments before the crash never reach the follower that is promoted, so they are gone, although the customer was told the transfer went through.</p>
+    <p><b>The fix and its price.</b> <code>writes leader sync 1</code> confirms only after one follower has stored the write. The ledger model's <code>check lost_writes(ledger) == 0</code> then holds in every replication. The cost is one replication round trip on every write.</p>
+    <p><b>What it doesn't fix.</b> Both modes fail writes during the 15 s without a leader. That is a separate decision (faster failure detection, or a queue in front of the ledger), and SimRUN reports it separately, as availability during the outage.</p>
+  </div>
+  <details class="source"><summary>The model and the experiment</summary><pre class="code" id="src-ledger"></pre></details>
+  <p class="reproduce">Reproduce: <code>simrun experiment examples/industry/ledger_experiment.sim</code></p>
+</div></section>
+
+<!-- 3 ------------------------------------------------------------------------------------------------ -->
+<section class="case" id="flash"><div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">Retail · flash sale</p>
+      <h2>A flash sale triples the traffic.</h2>
+      <p class="question">A store serves 2,000 product page views a second from 500,000 products, where a few are far more popular than the rest. At 60 s a sale adds 6,000 views a second. Today: a cache of 20,000 pages in front of a 16-vCPU Postgres. Is a bigger database or a bigger cache the better buy? And what if the cache restarts during the sale?</p>
+    </div>
+    <p class="verdict" id="v-flash"></p>
+  </header>
+  <div class="grid2">
+    <figure class="figure"><h3>The system</h3><svg id="a-flash" viewBox="0 0 640 260" role="img" aria-label="Shoppers, API, cache and Postgres"></svg></figure>
+    <figure class="figure"><h3>Pages served per second when the cache restarts at 100 s (one replication)</h3><svg id="c-flash" viewBox="0 0 640 300" role="img" aria-label="Pages served per second for each design with a cache restart"></svg><div class="legend" id="l-flash"></div></figure>
+  </div>
+  <table class="data" id="t-flash"></table>
+  <div class="notes">
+    <p><b>The bigger cache is the better everyday buy.</b> Caching more of the catalogue raises the hit ratio, so the sale's extra traffic barely reaches the database, for a small part of the cost of the bigger database.</p>
+    <p><b>But it hides a cliff.</b> When the cache restarts, it comes back empty and every view goes to the database at sale traffic. The database falls behind, requests time out before the cache is refilled, and the store doesn't recover for the rest of the sale. SimRUN flags this as a regime that never returns to normal.</p>
+    <p><b>The decision.</b> Buy the cache, then protect the database against a cold start (warm the cache, limit what reaches the database), or pay for the database. The experiment prices both answers.</p>
+  </div>
+  <details class="source"><summary>The model and the experiment</summary><pre class="code" id="src-flash"></pre></details>
+  <p class="reproduce">Reproduce: <code>simrun experiment examples/industry/flash_sale_experiment.sim</code></p>
+</div></section>
+
+<!-- 4 ------------------------------------------------------------------------------------------------ -->
+<section class="case" id="dispatch"><div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">Delivery · order dispatch</p>
+      <h2>Orders pile up at dinner time.</h2>
+      <p class="question">A food delivery platform publishes each order to a topic, keyed by restaurant so that a restaurant's orders are handled in order. Dispatchers take orders off the topic, ask a routing service for delivery times and assign a courier. From 60 s to 150 s orders triple. Today: 8 partitions and 8 dispatchers. Should we add dispatchers or partitions?</p>
+    </div>
+    <p class="verdict" id="v-dispatch"></p>
+  </header>
+  <div class="grid2">
+    <figure class="figure"><h3>The system</h3><svg id="a-dispatch" viewBox="0 0 640 260" role="img" aria-label="Order API, topic with partitions, dispatchers and routing service"></svg></figure>
+    <figure class="figure"><h3>Orders dispatched and still waiting at the end of the run</h3><svg id="c-dispatch" viewBox="0 0 640 300" role="img" aria-label="Acknowledged and waiting orders for each design"></svg><div class="legend"><span><i style="background:#7fd1b9"></i>dispatched</span><span><i style="background:#ff6b5b"></i>still waiting</span></div></figure>
+  </div>
+  <table class="data" id="t-dispatch"></table>
+  <div class="notes">
+    <p><b>Two limits, not one.</b> An ordered partition hands out one message at a time, so 8 partitions allow at most 8 orders in progress, however many dispatchers wait. And 8 dispatchers can only work on 8 orders, however many partitions there are. Raising either alone moves nothing.</p>
+    <p><b>Invisible to the order API.</b> Placing an order stays fast in every design: the API only publishes. The backlog shows only in the topic's lag, which is why SimRUN reports each subscription's backlog and end-to-end delay next to request latency.</p>
+    <p><b>What to take away.</b> Concurrency in ordered streams is the smaller of partitions and consumers. Raise both, and keep the key fine-grained enough (here, the restaurant) to spread the load.</p>
+  </div>
+  <details class="source"><summary>The model and the experiment</summary><pre class="code" id="src-dispatch"></pre></details>
+  <p class="reproduce">Reproduce: <code>simrun experiment examples/industry/dispatch_experiment.sim</code></p>
+</div></section>
+
+<!-- 5 ------------------------------------------------------------------------------------------------ -->
+<section class="case" id="checkout"><div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">E-commerce · capacity planning with the optimizer</p>
+      <h2>Size the Black Friday checkout.</h2>
+      <p class="question">A checkout runs across two zones: a storefront, an inventory service (with one retry), an orders service and an external payment provider that takes about 270 ms. Traffic is 500 checkouts a second, 2,500 on Black Friday, and the design must also survive losing a zone. Targets: p99 under 500 ms and 99.9% availability in every scenario, within $3,000 a month. Five sizes are open, which makes 1,260 possible designs. What is the cheapest one that meets every target?</p>
+    </div>
+    <p class="verdict" id="v-checkout"></p>
+  </header>
+  <div class="grid2">
+    <figure class="figure"><h3>The system</h3><svg id="a-checkout" viewBox="0 0 640 260" role="img" aria-label="Storefront, inventory, orders and payment provider across two zones"></svg></figure>
+    <div class="figure"><h3>What the optimizer did</h3><div class="stats" id="s-checkout" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div></div>
+  </div>
+  <div class="grid2">
+    <div><h3>The sizes</h3><table class="data" id="t-checkout-sizes"></table></div>
+    <div><h3>The answer, confirmed on seeds the search never saw</h3><table class="data" id="t-checkout-confirm"></table></div>
+  </div>
+  <div class="grid2">
+    <div><h3>The best candidates</h3><table class="data" id="t-checkout-top"></table></div>
+    <div><h3>What relaxing a target would save</h3><table class="data" id="t-checkout-relax"></table></div>
+  </div>
+  <div class="notes">
+    <p><b>Less than half the first draft.</b> The sizes first written into the model meet every target too, at more than twice the price. The optimizer found the cheapest design after simulating only a few of the 1,260 candidates in full. It ruled out most of the rest by price or by queueing theory, in milliseconds each.</p>
+    <p><b>What sets the price.</b> The relaxation table answers the next question in the meeting: the Black Friday peak is what costs money. Loosening p99 or availability saves nothing at this design, because they are not what binds.</p>
+    <p><b>Honest about noise.</b> The search compares designs on fixed seeds. The winner is then re-run on seeds the search never saw, and its results there are the numbers above.</p>
+  </div>
+  <details class="source"><summary>The model and the optimizer spec</summary><pre class="code" id="src-checkout"></pre></details>
+  <p class="reproduce">Reproduce: <code>simrun optimize examples/industry/checkout_optimize.json</code></p>
+</div></section>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <a href="index.html"><img src="brand/simrun.svg" alt="simrun" width="110" height="26"></a>
+  <nav><a href="how-it-works.html">How it works</a><a href="examples.html">Examples</a><a href="use-cases.html">Use cases</a><a href="get-started.html">Get started</a><a href="https://github.com/Aradhya2708/simrun-site/issues">Report an issue</a></nav>
+</div></footer>
+</body>
+</html>

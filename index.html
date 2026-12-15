@@ -41,13 +41,14 @@
   <nav aria-label="Main">
     <a class="brand" href="#overview" aria-label="SimRUN, replay intro" title="Replay intro"><img src="brand/simrun.svg" alt="simrun" width="130" height="31"></a>
     <div class="links">
-      <a href="#example">How it works</a>
-      <a href="#uses">Use cases</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="examples.html">Examples</a>
+      <a href="use-cases.html">Use cases</a>
       <a href="#install">Install</a>
     </div>
-    <a class="docs" href="QUICKSTART.html" aria-label="Documentation">
+    <a class="docs" href="get-started.html" aria-label="Get started">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10-1v14"/></svg>
-      <span>Docs</span>
+      <span>Get started</span>
     </a>
   </nav>
 
@@ -105,7 +106,7 @@
     <p id="method"></p>
     <p>The search checks normal traffic, peak traffic and a ten-second zone outage separately. Each design must keep p99 below 100 ms and availability above 99.9% within a $1,500 monthly compute budget. The search adds a 10% safety margin to performance targets and checks the shortlist on fresh random seeds.</p>
     <p>Monthly compute uses 730 hours at the model’s instance prices. The ribbed background follows mean request latency over time, blending the original trace into the optimized one.</p>
-    <a href="OPTIMIZE.html">Read about the optimizer</a>
+    <a href="how-it-works.html#optimizer">How the optimizer works</a>
   </details>
 </section>
 <section id="uses">
@@ -113,23 +114,24 @@
   <details>
     <summary>Can a smaller deployment handle peak traffic?</summary>
     <p>Set a monthly budget and latency target. Let the optimizer vary replica counts, CPU cores and pool sizes, then review which configurations meet your limits.</p>
-    <a href="OPTIMIZE.html">Explore capacity planning</a>
+    <a href="examples.html#checkout">Example: sizing a Black Friday checkout</a>
   </details>
   <details>
     <summary>Will retries make an outage last longer?</summary>
     <p>Reduce backend capacity for ten seconds. Compare recovery with and without retries to see whether the queue drains when capacity returns.</p>
-    <a href="SHOWCASE.html">Explore failure simulations</a>
+    <a href="examples.html#payments">Example: a card network brownout</a>
   </details>
   <details>
     <summary>Is a larger cache worth the cost?</summary>
     <p>Model the product catalog and vary the cache size. Compare hit rates, database load and tail latency, then include the price of each size in your model.</p>
-    <a href="LANGUAGE.html">Explore the modeling language</a>
+    <a href="examples.html#flash">Example: a flash sale</a>
   </details>
   <details>
     <summary>How does a design hold up when a zone fails?</summary>
     <p>Place replicas across zones and simulate losing one. Check availability and latency during the outage and review the recovery timeline.</p>
-    <a href="OUTPUTS.html">Explore run reports</a>
+    <a href="examples.html#ledger">Example: a ledger failover</a>
   </details>
+  <p class="more-uses"><a href="use-cases.html">All use cases →</a><a href="examples.html">Five industry examples, with results →</a></p>
 </section>
 
 <section id="install">
@@ -142,13 +144,13 @@
   <button type="button" data-os="macos">macOS</button>
 </div>
 <pre id="command" tabindex="0">See the releases for the wheel that fits your platform.</pre>
-<div class="actions"><button class="primary" id="copy-command">Copy command</button><a href="QUICKSTART.html">Quickstart</a></div>
+<div class="actions"><button class="primary" id="copy-command">Copy command</button><a href="get-started.html">Get started</a></div>
 <p class="note" id="install-note">After that, <code>simrun serve --open</code> opens the sandbox again, and <code>simrun run model.sim</code> runs a model.</p>
 
 <details><summary>Or let your coding agent install it and connect it over MCP</summary><pre id="prompt" tabindex="0">Install SimRUN for me. It needs Python 3.12 or later: check which Python I have first. Create a virtual environment for it and install the SimRUN wheel for my platform from the list at WHEELS_URL into it.
 
 Run `python -m simrun mcp --check` with that environment's interpreter and confirm it prints `ready`. Register SimRUN as a stdio MCP server in this client if supported: the environment's interpreter, `-m simrun mcp`, and an absolute workspace path. Preserve other MCP entries. If the client needs a manual step or a restart, tell me exactly what to do. Give me the command that opens the local web app (`python -m simrun serve --open` with that interpreter). If setup fails, show me what failed.</pre></details>
-<div class="actions"><button id="copy">Copy setup prompt</button><a href="AGENTS.html">Manual setup</a></div>
+<div class="actions"><button id="copy">Copy setup prompt</button><a href="get-started.html#agents">Manual setup</a></div>
 <p role="status"></p>
 </section>
 
@@ -157,16 +159,17 @@ Run `python -m simrun mcp --check` with that environment's interpreter and confi
   <a href="#overview" aria-label="Back to top"><img src="brand/simrun.svg" alt="simrun" width="130" height="31"></a>
   <div>
     <h3>Product</h3>
-    <a href="#example">How it works</a>
-    <a href="#uses">Use cases</a>
+    <a href="how-it-works.html">How it works</a>
+    <a href="examples.html">Examples</a>
+    <a href="use-cases.html">Use cases</a>
     <a href="#install">Install SimRUN</a>
   </div>
   <div>
     <h3>Resources</h3>
-    <a href="QUICKSTART.html">Quickstart</a>
-    <a href="SANDBOX.html">Design sandbox</a>
-    <a href="OPTIMIZE.html">Optimizer</a>
-    <a href="MCP.html">MCP integration</a>
+    <a href="get-started.html">Get started</a>
+    <a href="get-started.html#sandbox">Design sandbox</a>
+    <a href="how-it-works.html#optimizer">Optimizer</a>
+    <a href="get-started.html#agents">MCP integration</a>
   </div>
   <div>
     <h3>Contact</h3>

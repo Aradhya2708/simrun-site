@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get started with SimRUN</title>
+<meta name="description" content="Install SimRUN, write and run a first model, compare designs, run the optimizer, and connect an AI agent over MCP.">
+<link rel="icon" type="image/svg+xml" href="brand/favicon.svg">
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="index.html" aria-label="SimRUN home"><img src="brand/simrun.svg" alt="simrun" width="118" height="28"></a>
+  <nav aria-label="Main">
+    <a href="how-it-works.html">How it works</a>
+    <a href="examples.html">Examples</a>
+    <a href="use-cases.html">Use cases</a>
+    <a href="get-started.html" aria-current="page">Get started</a>
+  </nav>
+  <a class="cta" href="#install">Install</a>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap">
+  <p class="eyebrow">Get started</p>
+  <h1>From install to a first answer in ten minutes.</h1>
+  <p class="lede">SimRUN runs on your machine: a command-line tool, a sandbox in your browser and an MCP server for AI agents, all in one Python package with the simulator built in.</p>
+  <div class="toc">
+    <a href="#install">1 · Install</a>
+    <a href="#sandbox">2 · The sandbox</a>
+    <a href="#first-model">3 · A first model</a>
+    <a href="#compare">4 · Compare designs</a>
+    <a href="#optimize">5 · Optimize</a>
+    <a href="#agents">6 · Connect an agent</a>
+    <a href="#language">7 · The language at a glance</a>
+  </div>
+</div></section>
+
+<section class="part" id="install"><div class="wrap">
+  <h2 class="big">1 · Install</h2>
+  <p class="intro">SimRUN needs Python 3.12 or later on Windows (x64), Linux (x64) or macOS (Apple silicon). Each command makes a virtual environment of its own, installs SimRUN into it and opens the sandbox.</p>
+  <div class="step" style="margin-top:36px;align-items:start">
+    <div>
+      <h3>Windows (PowerShell)</h3>
+      <pre class="code" data-install="windows">Loading the current version…</pre>
+      <h3 style="margin-top:26px">Linux</h3>
+      <pre class="code" data-install="linux">Loading the current version…</pre>
+      <h3 style="margin-top:26px">macOS (Apple silicon)</h3>
+      <pre class="code" data-install="macos">Loading the current version…</pre>
+    </div>
+    <div>
+      <p>Install by the wheel's address, as above, not by name: a package called <code>simrun</code> on PyPI is an unrelated project.</p>
+      <p style="margin-top:14px">Afterwards, the environment's own <code>simrun</code> is at <code>$HOME\.simrun-venv\Scripts\simrun</code> on Windows and <code>~/.simrun-venv/bin/simrun</code> elsewhere. Activate the environment, or call it by that path. All wheels are listed on the <a href="wheels/">downloads page</a>.</p>
+<pre class="code" style="margin-top:18px">simrun serve --open           <span class="c"># the sandbox</span>
+simrun check model.sim        <span class="c"># compile, explain, warn</span>
+simrun run model.sim --replications auto
+simrun experiment file.sim    <span class="c"># compare designs</span>
+simrun optimize spec.json     <span class="c"># find the cheapest design</span>
+simrun mcp                    <span class="c"># the MCP server, for agents</span></pre>
+    </div>
+  </div>
+</div></section>
+
+<section class="part" id="sandbox"><div class="wrap">
+  <h2 class="big">2 · The sandbox</h2>
+  <div class="step" style="margin-top:24px">
+    <div>
+      <p class="intro" style="margin-top:0"><code>simrun serve --open</code> opens SimRUN in your browser. Draw the architecture from ready-made boxes (clients, a gateway, services, a database, a cache, a queue with workers), give it its load, targets and the scenarios to try, and run it. SimRUN compiles the drawing into a model, simulates it and puts the results back on the drawing: latency, availability, load per box, backlog and cost per month. The same app edits, checks and runs <code>.sim</code> models as text.</p>
+      <p style="margin-top:14px;color:#dfe4ee">Everything runs locally. Runs are stored in a workspace folder, so a result you saw yesterday opens again instantly.</p>
+    </div>
+    <figure class="figure"><img src="preview.png" alt="The SimRUN sandbox showing a checkout design" style="display:block;width:100%;border-radius:10px"></figure>
+  </div>
+</div></section>
+
+<section class="part" id="first-model"><div class="wrap">
+  <h2 class="big">3 · A first model</h2>
+  <div class="step" style="margin-top:24px;align-items:start">
+    <div>
+      <p class="intro" style="margin-top:0">Save this as <code>shop.sim</code>. It is an API in front of a database, at 1,500 checkouts a second, with targets and a scenario where the database slows down.</p>
+<pre class="code" style="margin-top:18px">simrun check shop.sim
+simrun run shop.sim --replications auto
+simrun run shop.sim --scenario db_slow --replications auto</pre>
+      <p style="margin-top:16px;color:#dfe4ee"><code>check</code> prints what the compiler understood: the topology, each request's path and every number it assumed. Read it: a model can compile and still not be the system you meant. With <code>--replications auto</code>, <code>run</code> repeats the simulation until the numbers are precise, and prints each target's verdict (met, violated or uncertain), the phases before, during and after the fault, and findings with the evidence behind them.</p>
+    </div>
+<pre class="code"><span class="k">sim</span> <span class="s">"shop"</span> { horizon 120s; warmup 10s; seed 1 }
+
+<span class="k">param</span> db_vcpus: int = <span class="n">8</span>
+<span class="k">param</span> api_replicas: int = <span class="n">3</span>
+
+<span class="k">service</span> api { threads 64; cores 4; replicas api_replicas
+  <span class="k">on</span> Checkout {
+    work exp(2ms)
+    <span class="k">let</span> r = <span class="k">call</span> db.Query() timeout 50ms retries 2 backoff exp(20ms)
+    <span class="k">if</span> r.ok { respond ok } <span class="k">else</span> { respond error 503 } } }
+
+<span class="c">// a priced part from the standard library</span>
+<span class="k">service</span> db = postgres(pool: 40, vcpus: db_vcpus)
+<span class="k">link</span> api &lt;-&gt; db { latency 1ms }
+
+<span class="k">workload</span> users {
+  arrivals poisson(<span class="n">1500/s</span>); send Checkout to api }
+
+<span class="k">slo</span> Checkout { p99 &lt; 100ms; availability &gt; 99.9% }
+<span class="k">scenario</span> db_slow { fault { at 40s slow db x3 for 20s } }</pre>
+  </div>
+</div></section>
+
+<section class="part" id="compare"><div class="wrap">
+  <h2 class="big">4 · Compare designs</h2>
+  <div class="step" style="margin-top:24px;align-items:start">
+    <div>
+      <p class="intro" style="margin-top:0">An experiment runs several designs in several scenarios, on the same simulated requests, and says which differences are real. Designs are the same model with changed values, or different model files.</p>
+      <p style="margin-top:14px;color:#dfe4ee">The result is a scorecard, a report and a draft architecture decision record, in the workspace. <code>simrun design</code> turns the recommended design into a document for a review.</p>
+      <p style="margin-top:14px;color:#dfe4ee">Every example on the <a href="examples.html">Examples</a> page is an experiment like this one.</p>
+    </div>
+<pre class="code"><span class="c">// shop_experiment.sim</span>
+<span class="k">experiment</span> db_size {
+  variants {
+    today  = <span class="s">"shop.sim"</span>
+    bigger = <span class="s">"shop.sim"</span> with { db_vcpus = <span class="n">16</span> }
+  }
+  scenarios { normal; db_slow }
+  metrics { Checkout.p99; Checkout.availability; cost.per_month }
+  seeds 5
+}</pre>
+  </div>
+  <p class="reproduce" style="margin-top:20px"><code>with</code> changes a <code>param</code> of the model, here <code>db_vcpus</code>; the optimizer searches params too. In this example the slowed database never recovers with 8 vCPUs, and SimRUN says so.</p>
+</div></section>
+
+<section class="part" id="optimize"><div class="wrap">
+  <h2 class="big">5 · Optimize</h2>
+  <div class="step" style="margin-top:24px;align-items:start">
+    <div>
+      <p class="intro" style="margin-top:0">Give the optimizer the parameters that are open, the scenarios and a budget. It returns the cheapest design meeting every target in every scenario, confirmed on fresh seeds, with what loosening each target would save.</p>
+      <p style="margin-top:14px;color:#dfe4ee">How it searches is on the <a href="how-it-works.html#optimizer">How it works</a> page; a full example is the <a href="examples.html#checkout">Black Friday checkout</a>.</p>
+    </div>
+<pre class="code"><span class="c">// spec.json</span>
+{
+  <span class="s">"name"</span>: <span class="s">"shop_sizing"</span>,
+  <span class="s">"variants"</span>: { <span class="s">"shop"</span>: <span class="s">"shop.sim"</span> },
+  <span class="s">"search"</span>: {
+    <span class="s">"db_vcpus"</span>: { <span class="s">"role"</span>: <span class="s">"capacity"</span>, <span class="s">"values"</span>: [4, 8, 16, 32] },
+    <span class="s">"api_replicas"</span>: { <span class="s">"role"</span>: <span class="s">"capacity"</span>, <span class="s">"range"</span>: [2, 6] }
+  },
+  <span class="s">"scenarios"</span>: [<span class="s">"normal"</span>, <span class="s">"db_slow"</span>],
+  <span class="s">"constraints"</span>: { <span class="s">"budget_per_month"</span>: 1500 }
+}</pre>
+  </div>
+</div></section>
+
+<section class="part" id="agents"><div class="wrap">
+  <h2 class="big">6 · Connect an AI agent</h2>
+  <div class="step" style="margin-top:24px;align-items:start">
+    <div>
+      <p class="intro" style="margin-top:0">SimRUN is an MCP server: <code>simrun mcp</code> over stdio. An agent can ask what it needs to know, write and check a model, run experiments and the optimizer, query results with SQL and return a design document. The language reference, examples and standard library ship inside the package, and the server serves them to the agent.</p>
+      <p style="margin-top:14px;color:#dfe4ee">Check the installation first. It runs the handshake, reads the docs, and checks and runs a small model:</p>
+<pre class="code" style="margin-top:12px">simrun mcp --check     <span class="c"># ends with "ready"</span></pre>
+      <p style="margin-top:14px;color:#dfe4ee">Or paste the setup prompt from the <a href="index.html#install">home page</a> into your coding agent and let it do all of this.</p>
+    </div>
+    <div>
+      <h3>Claude Code</h3>
+<pre class="code" style="margin-top:10px">claude mcp add simrun --scope user -- PY -m simrun mcp --workspace "$HOME/simrun-runs"</pre>
+      <h3 style="margin-top:22px">Claude Desktop (claude_desktop_config.json)</h3>
+<pre class="code" style="margin-top:10px">{
+  <span class="s">"mcpServers"</span>: {
+    <span class="s">"simrun"</span>: {
+      <span class="s">"command"</span>: <span class="s">"PY"</span>,
+      <span class="s">"args"</span>: [<span class="s">"-m"</span>, <span class="s">"simrun"</span>, <span class="s">"mcp"</span>, <span class="s">"--workspace"</span>, <span class="s">"/path/to/simrun-runs"</span>]
+    }
+  }
+}</pre>
+      <p class="reproduce"><code>PY</code> is the environment's Python: <code>$HOME\.simrun-venv\Scripts\python.exe</code> on Windows, <code>~/.simrun-venv/bin/python</code> elsewhere (Claude Desktop needs the full path). Any other client: command <code>PY -m simrun mcp</code>, transport stdio.</p>
+    </div>
+  </div>
+  <div class="cards" style="margin-top:40px">
+    <div class="card"><span class="tag">A first prompt</span><p>“Use the simrun tools. Model a checkout API (4 cores, 1 ms of work per request) in front of a postgres() from the standard library, at 600 requests a second, with p99 under 50 ms and 99.9% availability. Add a scenario where the database loses half its cores for 20 s. Run both, tell me which targets hold, and compare 4 against 8 database vCPUs.”</p></div>
+    <div class="card"><span class="tag">Designing for someone</span><p>The server's <code>design_system</code> prompt walks an agent through the whole job: ask the person what is missing, model, run and compare, and finish with the design document to show them.</p></div>
+  </div>
+</div></section>
+
+<section class="part" id="language"><div class="wrap">
+  <h2 class="big">7 · The language at a glance</h2>
+  <p class="intro">The constructs used most. Units: durations <code>us</code>, <code>ms</code>, <code>s</code>; rates <code>/s</code>; costs <code>/h</code> or <code>/month</code>. The complete reference ships with SimRUN (agents read it as <code>simrun://docs/language</code>).</p>
+  <div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:20px;margin-top:30px">
+<pre class="code"><span class="c">// zones, replicas, a zone failure</span>
+<span class="k">zone</span> a { region east }  <span class="k">zone</span> b { region east }
+<span class="k">service</span> api { threads 64; replicas 2 spread [a, b]
+  <span class="k">on</span> Get { work exp(2ms); respond ok } }
+<span class="k">scenario</span> zone_loss {
+  fault { at 20s crash zone a for 30s } }</pre>
+<pre class="code"><span class="c">// queues, workers, pools and locks</span>
+<span class="k">store</span> orders { limit 20000; on_full drop }
+<span class="k">resource</span> db_pool capacity 8 queue fifo limit 100
+<span class="k">process</span> worker replicas 4 {
+  <span class="k">while</span> true {
+    <span class="k">let</span> n = get orders batch 20 within 50ms
+    acquire db_pool timeout 200ms { sleep 2ms } } }</pre>
+<pre class="code"><span class="c">// a cache with LRU state, keyed by product</span>
+<span class="k">service</span> cache = redis() {
+  state { pages: map&lt;int, bool&gt; lru 5000 }
+  <span class="k">on</span> Get(product: int) {
+    <span class="k">if</span> state.pages.get(product) { respond ok }
+    respond error 404 } }
+<span class="k">workload</span> u { arrivals poisson(<span class="n">900/s</span>)
+  send Get(product: zipf(50000, 0.9)) to cache }</pre>
+<pre class="code"><span class="c">// replicated data, streams and invariants</span>
+<span class="k">data</span> orders <span class="k">on</span> db { writes leader sync 1
+  replication exp(50ms); failover 10s }
+<span class="k">topic</span> events { partitions 8 }
+<span class="k">subscription</span> billing <span class="k">on</span> events {
+  visibility 30s; ordered true }
+<span class="k">check</span> correctness { lost_writes(orders) == 0 }</pre>
+<pre class="code"><span class="c">// resilience</span>
+<span class="k">breaker</span> b { failure_rate 50%; window 10s
+  min_calls 20; open 5s }
+<span class="k">let</span> r = <span class="k">call</span> pay.Charge() timeout 1s
+  retries 2 backoff exp(100ms) breaker b
+<span class="k">scenario</span> gray { fault { at 30s slow pay x3 for 20s } }</pre>
+<pre class="code"><span class="c">// prices, a budget, autoscaling</span>
+<span class="k">service</span> api { cores 2; replicas 2 max 8; cost 0.17/h
+  <span class="k">on</span> Get { work exp(4ms); respond ok } }
+<span class="k">budget</span> { cost &lt; 900/month }
+<span class="k">every</span> 10s { <span class="k">if</span> util(api, last: 30s) &gt; 0.7 {
+  set api.replicas = replicas(api) + 1 after 30s } }</pre>
+  </div>
+</div></section>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <a href="index.html"><img src="brand/simrun.svg" alt="simrun" width="110" height="26"></a>
+  <nav><a href="how-it-works.html">How it works</a><a href="examples.html">Examples</a><a href="use-cases.html">Use cases</a><a href="get-started.html">Get started</a><a href="https://github.com/Aradhya2708/simrun-site/issues">Report an issue</a></nav>
+</div></footer>
+</body>
+</html>

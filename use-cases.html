@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimRUN use cases | What you can test before you build</title>
+<meta name="description" content="What teams use SimRUN for: capacity planning, failure drills, cost, data correctness, streams, architecture decisions, and AI agents that design systems.">
+<link rel="icon" type="image/svg+xml" href="brand/favicon.svg">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="index.html" aria-label="SimRUN home"><img src="brand/simrun.svg" alt="simrun" width="118" height="28"></a>
+  <nav aria-label="Main">
+    <a href="how-it-works.html">How it works</a>
+    <a href="examples.html">Examples</a>
+    <a href="use-cases.html" aria-current="page">Use cases</a>
+    <a href="get-started.html">Get started</a>
+  </nav>
+  <a class="cta" href="index.html#install">Install</a>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap">
+  <p class="eyebrow">Use cases</p>
+  <h1>Questions you can answer before you build.</h1>
+  <p class="lede">SimRUN is for the moment a design is still a diagram: when changing it costs an edit, not a migration. Use it to compare options, size them, break them on purpose, and leave the review with numbers everyone can reproduce.</p>
+</div></section>
+
+<section class="part"><div class="wrap">
+  <h2>For engineers and architects</h2>
+  <div class="cards three">
+    <div class="card"><span class="tag">Capacity</span><h3>How much do we need for the peak?</h3><p>Replicas, cores, pool sizes and queue limits for a given traffic and latency target, per scenario. The optimizer finds the cheapest set that meets every target, and says which target sets the price.</p><a class="more" href="examples.html#checkout">Example: the Black Friday checkout →</a></div>
+    <div class="card"><span class="tag">Resilience</span><h3>What happens when it fails?</h3><p>Crash an instance or a zone, slow a dependency, cut a link. See availability before, during and after, the time to recover, retry storms, and designs that never recover at all.</p><a class="more" href="examples.html#payments">Example: a card network brownout →</a></div>
+    <div class="card"><span class="tag">Resilience patterns</span><h3>Do timeouts, retries and breakers help?</h3><p>Tune them on the same traffic and failure, and compare paired results. Often the answer is a surprise, like a bounded queue beating a circuit breaker.</p><a class="more" href="examples.html#payments">See the comparison →</a></div>
+    <div class="card"><span class="tag">Data</span><h3>Do we lose writes in a failover?</h3><p>Leaders, followers, replication delay, quorum and failover time. SimRUN counts confirmed writes that were lost and reads that were stale, and checks invariants like "no lost writes" in every run.</p><a class="more" href="examples.html#ledger">Example: a ledger failover →</a></div>
+    <div class="card"><span class="tag">Caching</span><h3>Is the cache big enough, and is it safe?</h3><p>LRU and TTL maps with realistic, skewed popularity. Hit ratios, the load that reaches the database, and what a cold cache does to it.</p><a class="more" href="examples.html#flash">Example: a flash sale →</a></div>
+    <div class="card"><span class="tag">Streams</span><h3>Will the consumers keep up?</h3><p>Topics, partitions, ordered delivery, visibility timeouts, redelivery and dead letters. Backlog and end-to-end lag next to request latency.</p><a class="more" href="examples.html#dispatch">Example: dinner-time dispatch →</a></div>
+  </div>
+</div></section>
+
+<section class="part"><div class="wrap">
+  <h2>For decisions and reviews</h2>
+  <div class="cards">
+    <div class="card"><span class="tag">Cost</span><h3>What does each option cost per month?</h3><p>Price instances and requests, with the source of each price. Every run reports the monthly cost; with a budget, whether it fits. Compare options on cost and targets at once.</p></div>
+    <div class="card"><span class="tag">Architecture decisions</span><h3>Which design, and why?</h3><p>Experiments run every variant in every scenario with replications, and name a winner only when the difference is real. The output includes a draft architecture decision record.</p></div>
+    <div class="card"><span class="tag">Design documents</span><h3>A page per design for the review</h3><p>The architecture map, what each part costs, how busy it gets, where the p99 goes, what breaks in each failure and why each size is what it is. It works offline and prints well.</p></div>
+    <div class="card"><span class="tag">Reproducible evidence</span><h3>Numbers anyone can check</h3><p>Same model, same seed, same numbers, on every platform. Run ids are hashes of their inputs, so a number in a design document can be traced to the run that produced it.</p></div>
+  </div>
+</div></section>
+
+<section class="part"><div class="wrap">
+  <h2>For AI agents and teaching</h2>
+  <div class="cards">
+    <div class="card"><span class="tag">Agents</span><h3>Let an AI agent design and test systems</h3><p>SimRUN's MCP server gives agents tools to ask for requirements, write and check a model, run experiments and the optimizer, and return the design document. The closed language means the model an agent writes is checked before it runs.</p></div>
+    <div class="card"><span class="tag">Learning</span><h3>See queueing theory happen</h3><p>Little's law, utilization and tail latency, retry storms, failover windows: change one number and watch what it does. In the sandbox (<code>simrun serve</code>) you draw the design as boxes and arrows in your browser and run it.</p></div>
+    <div class="card"><span class="tag">Interviews</span><h3>Practise system design with feedback</h3><p>Sketch a design, give it traffic and targets, and find out where it breaks instead of guessing.</p></div>
+  </div>
+</div></section>
+
+<section class="part"><div class="wrap">
+  <h2>What SimRUN is not</h2>
+  <div class="cards">
+    <div class="card"><h3>Not a load test of your code</h3><p>It simulates a model of your system, not the system itself. It is fast and safe because nothing real runs, and its answers are only as good as the model's numbers.</p></div>
+    <div class="card"><h3>Not calibrated for you</h3><p>The built-in parts (Postgres, Redis, Kafka and others) come with plausible defaults, labelled as such. Replace them with your own measurements when the decision depends on them, and SimRUN lists every assumption a result depends on.</p></div>
+    <div class="card"><h3>Not an architecture inventor</h3><p>You, or an agent, propose the designs. SimRUN tests, sizes and compares them.</p></div>
+  </div>
+  <div class="toc" style="margin-top:44px">
+    <a href="how-it-works.html">How it works →</a>
+    <a href="examples.html">The examples →</a>
+    <a href="index.html#install">Install SimRUN →</a>
+  </div>
+</div></section>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <a href="index.html"><img src="brand/simrun.svg" alt="simrun" width="110" height="26"></a>
+  <nav><a href="how-it-works.html">How it works</a><a href="examples.html">Examples</a><a href="use-cases.html">Use cases</a><a href="get-started.html">Get started</a><a href="https://github.com/Aradhya2708/simrun-site/issues">Report an issue</a></nav>
+</div></footer>
+</body>
+</html>

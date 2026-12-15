@@ -1,4 +1,0 @@
-title: SimRUN
-description: Deterministic simulator for distributed-system designs
-theme: jekyll-theme-primer
-exclude: [LICENSE, README.md]

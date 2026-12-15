@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How SimRUN works | Simulator and optimizer</title>
+<meta name="description" content="How SimRUN turns a model of your architecture into deterministic simulations with confidence intervals, and how its optimizer finds the cheapest design that meets your targets.">
+<link rel="icon" type="image/svg+xml" href="brand/favicon.svg">
+<link rel="stylesheet" href="site.css">
+<script defer src="examples-data.js"></script>
+<script defer src="site.js"></script>
+</head>
+<body>
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="index.html" aria-label="SimRUN home"><img src="brand/simrun.svg" alt="simrun" width="118" height="28"></a>
+  <nav aria-label="Main">
+    <a href="how-it-works.html" aria-current="page">How it works</a>
+    <a href="examples.html">Examples</a>
+    <a href="use-cases.html">Use cases</a>
+    <a href="get-started.html">Get started</a>
+  </nav>
+  <a class="cta" href="index.html#install">Install</a>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap">
+  <p class="eyebrow">How it works</p>
+  <h1>A wind tunnel for system designs.</h1>
+  <p class="lede">You describe an architecture: its services, links, traffic, targets and the failures it has to survive. SimRUN simulates it request by request, reports what happened with error bars, and searches for the cheapest version that still meets every target. Nothing is deployed, and the same inputs always give the same answer.</p>
+  <figure class="figure" style="margin-top:40px">
+    <svg id="pipeline" viewBox="0 0 1100 150" role="img" aria-label="The SimRUN pipeline: model, check, simulate, analyse, optimize, review"></svg>
+  </figure>
+  <div class="toc">
+    <a href="#model">1 · The model</a>
+    <a href="#events">2 · Discrete events</a>
+    <a href="#services">3 · Inside a service</a>
+    <a href="#failures">4 · Failures</a>
+    <a href="#paired">5 · Same requests, every design</a>
+    <a href="#statistics">6 · Numbers with error bars</a>
+    <a href="#optimizer">7 · The optimizer</a>
+    <a href="#outputs">8 · What you get</a>
+  </div>
+</div></section>
+
+<section class="part" id="simulator"><div class="wrap">
+  <p class="eyebrow">Part one</p>
+  <h2>The simulator</h2>
+  <p class="intro">SimRUN is a discrete-event simulator with a small language of its own. A C++ core runs the model; a Python shell adds experiments, reports, the optimizer, a sandbox in the browser and an MCP server for AI agents.</p>
+
+  <div class="step" id="model">
+    <div>
+      <span class="num">01 · THE MODEL</span>
+      <h3>You describe the system, not its code.</h3>
+      <p>A model names services and what each request does there: CPU work, calls to other services with timeouts and retries, queues, locks, caches, replicated data. Around them: where things run (zones and links), the traffic, the targets (SLOs and a budget) and scenarios such as a peak or a zone outage.</p>
+      <p>The language is closed: there is no host code to run, so a model can be checked completely before it runs. The checker says what it understood (the topology and every request's path), lists each number it assumed with its source, and gives errors with the fix: <code>E0201 no route from 'api[0]' to 'db'</code>, with the help <em>add 'link api &lt;-&gt; db { latency … }'</em>.</p>
+      <p>You can write models by hand, draw them as boxes and arrows in the sandbox, or have an AI agent write them over MCP.</p>
+    </div>
+    <figure class="figure">
+<pre class="code"><span class="k">sim</span> <span class="s">"checkout"</span> { horizon 120s; warmup 10s }
+
+<span class="k">service</span> api { threads 64; cores 4; replicas 3
+  <span class="k">on</span> Checkout {
+    work exp(2ms)
+    <span class="k">let</span> r = <span class="k">call</span> db.Query() timeout 50ms retries 2 backoff exp(20ms)
+    <span class="k">if</span> r.ok { respond ok } <span class="k">else</span> { respond error 503 } } }
+
+<span class="k">service</span> db = postgres(pool: 40, vcpus: <span class="n">8</span>)
+<span class="k">link</span> api &lt;-&gt; db { latency 1ms }
+
+<span class="k">workload</span> users { arrivals poisson(<span class="n">1500/s</span>); send Checkout to api }
+<span class="k">slo</span> Checkout { p99 &lt; 100ms; availability &gt; 99.9% }
+<span class="k">budget</span> { cost &lt; 1500/month }
+<span class="k">scenario</span> db_slow { fault { at 40s slow db x3 for 20s } }</pre>
+      <figcaption>A complete model. <code>postgres(…)</code> comes from the library of priced parts; <code>check</code> lists its defaults as assumptions, each with its source, so you know which numbers to replace with your own.</figcaption>
+    </figure>
+  </div>
+
+  <div class="step flip" id="events">
+    <div>
+      <span class="num">02 · DISCRETE EVENTS</span>
+      <h3>Time jumps from event to event.</h3>
+      <p>The simulator doesn't wait for anything to happen. It keeps a list of future events (a request arrives, a CPU finishes its work, a timer fires, a response lands), takes the earliest, runs the code that event wakes up until it has to wait again, and jumps the clock to the next one.</p>
+      <ul>
+        <li>Time is an integer count of ticks (1 ns by default), and ties are broken by the order events were scheduled, so a run never depends on chance.</li>
+        <li>Every handler is compiled to a small state machine with a gas limit: an infinite loop in a model is an error with a message, not a hang.</li>
+        <li>The core processes 5.7 to 9.6 million events a second on one CPU core (measured on three benchmark models), so minutes of a busy system simulate in seconds.</li>
+      </ul>
+    </div>
+    <figure class="figure">
+      <button class="replay" data-replay="event-loop">Replay</button>
+      <svg id="event-loop" viewBox="0 0 640 330" role="img" aria-label="An event list feeding a simulated clock and a small architecture"></svg>
+      <figcaption>Illustration: the event list on the left is always sorted by time. Each step pops the first event, advances the clock to it, and moves the request it belongs to.</figcaption>
+    </figure>
+  </div>
+
+  <div class="step" id="services">
+    <div>
+      <span class="num">03 · INSIDE A SERVICE</span>
+      <h3>Threads, cores and a queue: where latency comes from.</h3>
+      <p>A service is shorthand for three simpler parts: a pool of threads (how many requests it holds at once), cores (how many it computes at once) and a queue in front, with a limit. A request takes a thread, waits for a core while it does CPU work, and keeps its thread while it waits on calls to other services.</p>
+      <p>Queues are where tail latency and outages come from. When arrivals outpace the cores, the queue grows; when it hits its limit, requests are dropped. SimRUN measures each queue's length and each resource's utilization over time, and shows which wait a slow request spent its time in.</p>
+    </div>
+    <figure class="figure">
+      <button class="replay" data-replay="service">Replay</button>
+      <svg id="service" viewBox="0 0 640 300" role="img" aria-label="Requests queueing for the cores of a service"></svg>
+      <figcaption>Illustration: four cores, a bounded queue. Arrivals speed up halfway through; utilization nears 100% and the queue, then latency, grows.</figcaption>
+    </figure>
+  </div>
+
+  <div class="step flip" id="failures">
+    <div>
+      <span class="num">04 · FAILURES</span>
+      <h3>Failures are part of the model, and so are their side effects.</h3>
+      <p>Scenarios schedule faults: crash an instance or a whole zone, slow a service down, cut or slow a link, fail a share of requests, change capacity. What makes the results trustworthy is that the side effects are modelled too:</p>
+      <ul>
+        <li><b>Timeouts are on the caller's side.</b> The callee keeps working on requests nobody is waiting for any more, exactly as real servers do.</li>
+        <li><b>Retries multiply load.</b> Two retries can triple the traffic to a service that is already struggling, and SimRUN flags designs that never recover after the fault ends (metastable failure).</li>
+        <li><b>Breakers, rate limits, failure detection</b> and replicated data with leaders, followers and failover are built in, with lost writes and stale reads counted.</li>
+      </ul>
+    </div>
+    <figure class="figure">
+      <button class="replay" data-replay="retry">Replay</button>
+      <svg id="retry" viewBox="0 0 640 300" role="img" aria-label="A retry storm: failed calls are retried and multiply the load"></svg>
+      <figcaption>Illustration: the backend slows down; calls time out and are retried; the backend now sees several times the load, and keeps failing after the slowdown ends.</figcaption>
+    </figure>
+  </div>
+
+  <div class="step" id="paired">
+    <div>
+      <span class="num">05 · SAME REQUESTS, EVERY DESIGN</span>
+      <h3>Compare designs on identical traffic.</h3>
+      <p>Every random number a request draws (when it arrives, how long its work takes, which replica serves it) comes from a stream keyed by that request's identity and the place in the model that draws it. So when you compare two designs, the 10,000th request arrives at the same moment and needs the same work in both. A difference in the results comes from the design, not from luck.</p>
+      <p>That makes comparisons sharp: SimRUN reports each difference between designs as a paired interval and only calls a winner when the interval excludes zero. It also makes runs reproducible bit for bit, on every platform: a run's id is a hash of its inputs, and asking again returns the stored result.</p>
+    </div>
+    <figure class="figure">
+      <button class="replay" data-replay="paired">Replay</button>
+      <svg id="paired-lanes" viewBox="0 0 640 280" role="img" aria-label="The same requests sent to two designs"></svg>
+      <figcaption>Illustration: the same requests (same colours, same timing) go to both designs. Only the design differs, so the difference in latency is the design's.</figcaption>
+    </figure>
+  </div>
+
+  <div class="step flip" id="statistics">
+    <div>
+      <span class="num">06 · NUMBERS WITH ERROR BARS</span>
+      <h3>One run is an anecdote. SimRUN runs enough of them.</h3>
+      <ul>
+        <li><b>Replications by default.</b> It starts with five independent runs and adds more (up to 20) until every mean latency and availability is known to within ±5%.</li>
+        <li><b>Warm-up removed.</b> The empty-system start is cut, with a statistical rule (MSER-5) unless you set it.</li>
+        <li><b>Intervals on everything,</b> including the p99 (bootstrap intervals from ten replications).</li>
+        <li><b>Three-valued verdicts.</b> An SLO is met, violated, or uncertain when its interval straddles the target. Uncertain is an answer: it asks for more runs.</li>
+        <li><b>Phases.</b> Metrics before, during and after each fault, so "99.8% availability" can't hide "0% for twenty seconds".</li>
+      </ul>
+    </div>
+    <figure class="figure">
+      <button class="replay" data-replay="ci">Replay</button>
+      <svg id="ci" viewBox="0 0 640 300" role="img" aria-label="A confidence interval narrowing as replications are added"></svg>
+      <figcaption>Illustration: each dot is one replication's p99. The interval narrows as runs are added; once it is clearly below the target, the verdict is "met".</figcaption>
+    </figure>
+  </div>
+</div></section>
+
+<section class="part" id="optimizer"><div class="wrap">
+  <p class="eyebrow">Part two</p>
+  <h2>The optimizer</h2>
+  <p class="intro">Given one or more designs and the sizes and settings that are open (replicas, cores, pool sizes, timeouts, retry counts, which database), the optimizer finds the cheapest combination that meets every SLO and the budget in every scenario. There is no LLM inside: it proposes designs, the simulator scores them, and established search methods decide what to try next.</p>
+
+  <div class="step">
+    <div>
+      <span class="num">07 · THE FUNNEL</span>
+      <h3>Most designs are ruled out without being simulated.</h3>
+      <p>A search space grows fast: five sizes with a handful of values each is already more than a thousand designs. Each candidate goes through four levels, each cheaper than the next and each only allowed to reject:</p>
+      <ul>
+        <li><b>L0, price:</b> compile it and add up the bill. Over budget? Rejected in milliseconds.</li>
+        <li><b>L1, queueing theory:</b> the built-in estimator (operational laws, Erlang C) says whether any resource is past 100% busy or the mean latency already misses.</li>
+        <li><b>L2, one short run</b> per scenario, the most likely to fail first.</li>
+        <li><b>L3, the real thing:</b> replications in every scenario, full length.</li>
+      </ul>
+    </div>
+    <figure class="figure">
+      <button class="replay" data-replay="funnel">Replay</button>
+      <svg id="funnel" viewBox="0 0 640 330" role="img" aria-label="Candidates filtered by each evaluation level"></svg>
+      <figcaption id="funnel-caption">From the Black Friday checkout example: the candidates the search looked at, and where each was decided.</figcaption>
+    </figure>
+  </div>
+
+  <div class="step flip">
+    <div>
+      <span class="num">08 · THE SEARCH</span>
+      <h3>Start near the answer, then walk the boundary.</h3>
+      <ul>
+        <li><b>S1, analytic seed.</b> The estimator sizes every capacity in milliseconds: the smallest design with every resource below 85% busy, then the cheapest additions until the estimated latency meets the targets.</li>
+        <li><b>S2, corrected boundary walk.</b> Simulate the seed, learn how far the estimate was off, and walk: from a failing design step up, from a passing one step down or trade one size for another, until no cheaper neighbour passes. More capacity never hurts, so anything smaller than a failure, or bigger than a success, is never simulated.</li>
+        <li><b>S3, settings.</b> Timeouts, retries and choices between parts are tuned with TPE, a Bayesian method, at the tightest capacity where they matter.</li>
+        <li><b>S4, selection on fresh seeds.</b> The search used one fixed set of random seeds (so it compares like with like); the shortlist is re-run on seeds it never saw, so the answer isn't tuned to luck.</li>
+      </ul>
+    </div>
+    <figure class="figure">
+      <button class="replay" data-replay="walk">Replay</button>
+      <svg id="walk" viewBox="0 0 640 360" role="img" aria-label="A search walking the feasibility boundary on a grid of designs"></svg>
+      <figcaption>Illustration: two sizes, one grid. Green designs meet every target. The seed lands near the boundary; the walk steps to cheaper neighbours until none passes.</figcaption>
+    </figure>
+  </div>
+
+  <div class="step">
+    <div>
+      <span class="num">09 · HONEST ANSWERS</span>
+      <h3>An answer, its margin, and what it would cost to ask for less.</h3>
+      <p>With a margin (10% in the checkout example), the search aims inside each target, so the winner isn't balanced on the edge; the answer is still judged against the real targets. A design with an uncertain verdict is neither dropped nor allowed to win until more runs settle it. With the answer come:</p>
+      <ul>
+        <li><b>The binding limits:</b> which target actually sets the price.</li>
+        <li><b>What loosening each limit would save:</b> the cheapest design if p99 could be 25% higher, availability a nine lower, or one scenario dropped.</li>
+        <li><b>Every candidate and why it was decided</b>, and the experiment that confirms the winner, so each number can be reproduced.</li>
+      </ul>
+      <p>On a ten-setting benchmark with 8<sup>10</sup> designs it found the exact optimum with 25 full simulations; a genetic algorithm given far more ended 17 to 52% off.</p>
+    </div>
+    <div class="figure" id="opt-summary">
+      <h3 style="font-size:15px;color:var(--muted);font-weight:500">Black Friday checkout: what the optimizer returned</h3>
+      <div class="stats" id="opt-stats"></div>
+      <table class="data" id="opt-relax"></table>
+      <p class="reproduce">Details on the <a href="examples.html#checkout">Examples</a> page.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="part" id="outputs"><div class="wrap">
+  <p class="eyebrow">What you get</p>
+  <h2>Results for the people who decide and the people who build.</h2>
+  <div class="cards">
+    <div class="card"><span class="tag">Design review</span><h3>One page per design</h3><p>A map of the architecture with what each part costs, how busy it gets in each scenario, where a request's p99 goes, what breaks in each failure and why each size is what it is. It opens offline and prints as a design document.</p></div>
+    <div class="card"><span class="tag">Experiments</span><h3>Variants × scenarios × seeds</h3><p>A scorecard with paired verdicts, the cheapest design that meets every target, regimes over time (it spots designs that never recover) and a draft architecture decision record.</p></div>
+    <div class="card"><span class="tag">Data</span><h3>Every run is a SQLite file</h3><p>Requests, phases, timelines, queues, costs, breakers, replicated data and checks as tables, for your own queries. Run ids are content hashes: cite one and anyone can reproduce it.</p></div>
+    <div class="card"><span class="tag">Agents</span><h3>An MCP server</h3><p>AI agents write models, check them, run experiments and the optimizer, and return the design document. The tools give compact JSON with findings an agent can cite.</p></div>
+  </div>
+  <div class="toc" style="margin-top:40px">
+    <a href="examples.html">See it on industry problems →</a>
+    <a href="use-cases.html">What you can test →</a>
+    <a href="index.html#install">Install SimRUN →</a>
+  </div>
+</div></section>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <a href="index.html"><img src="brand/simrun.svg" alt="simrun" width="110" height="26"></a>
+  <nav><a href="how-it-works.html">How it works</a><a href="examples.html">Examples</a><a href="use-cases.html">Use cases</a><a href="get-started.html">Get started</a><a href="https://github.com/Aradhya2708/simrun-site/issues">Report an issue</a></nav>
+</div></footer>
+</body>
+</html>
