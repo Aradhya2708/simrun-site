@@ -1,18 +1,60 @@
 const feedback = document.querySelector("[role=status]");
-async function copyText(element, what, details) {
+// Copy an element's text; where the clipboard is refused, select it for the visitor to copy.
+async function copyText(element, what, status = feedback) {
   try {
     await navigator.clipboard.writeText(element.textContent);
-    feedback.textContent = `${what} copied`;
+    status.textContent = `${what} copied`;
+    return true;
   } catch {
-    if (details) element.closest("details").open = true;
+    const details = element.closest("details");
+    if (details) details.open = true;
     window.getSelection().selectAllChildren(element);
-    feedback.textContent = `Copy the selected ${what.toLowerCase()} using your keyboard or context menu.`;
+    status.textContent = `Copy the selected ${what.toLowerCase()} using your keyboard or context menu.`;
+    return false;
   }
 }
 const promptText = document.querySelector("#prompt");
 const commandText = document.querySelector("#command");
-document.querySelector("#copy").onclick = () => copyText(promptText, "Prompt", true);
-document.querySelector("#copy-command").onclick = () => copyText(commandText, "Command", false);
+const wheelsUrl = new URL("wheels/", location.href).href;
+promptText.textContent = promptText.textContent.replace("WHEELS_URL", wheelsUrl);
+document.querySelector("#copy").onclick = () => copyText(promptText, "Prompt");
+document.querySelector("#copy-command").onclick = () => copyText(commandText, "Command");
+
+// The hero's main button: copy the agent setup prompt at once and say where to paste it.
+const setupDialog = document.querySelector("#setup-dialog");
+const setupPrompt = document.querySelector("#setup-prompt");
+const setupTitle = document.querySelector("#setup-title");
+const setupStatus = document.querySelector("#setup-status");
+const pasteHint = setupStatus.textContent;
+async function copySetupPrompt() {
+  setupPrompt.textContent = promptText.textContent;
+  try {
+    await navigator.clipboard.writeText(setupPrompt.textContent);
+    setupTitle.textContent = "Setup prompt copied";
+    setupStatus.textContent = pasteHint;
+  } catch {
+    setupTitle.textContent = "Copy this setup prompt";
+    setupStatus.textContent = "Your browser blocked the clipboard: the prompt is selected below. "
+      + pasteHint.replace("Paste it into", "Copy it, then paste it into");
+    window.getSelection().selectAllChildren(setupPrompt);
+  }
+}
+document.querySelector("#setup").onclick = async () => {
+  setupPrompt.textContent = promptText.textContent;
+  setupDialog.showModal();
+  await copySetupPrompt();
+};
+document.querySelector("#setup-copy").onclick = copySetupPrompt;
+document.querySelector("#setup-manual").onclick = () => {
+  setupDialog.close();
+  document.querySelector("#manual").open = true;
+};
+document.querySelector("#setup-bundle").addEventListener("click", (event) => {
+  if (event.currentTarget.getAttribute("href") === "#install") setupDialog.close();
+});
+setupDialog.addEventListener("click", (event) => {  // a click on the backdrop closes it
+  if (event.target === setupDialog) setupDialog.close();
+});
 
 // The install command for the visitor's platform, from the published wheels (wheels/latest.json).
 const installs = {
@@ -23,8 +65,6 @@ const installs = {
 const platformButtons = [...document.querySelectorAll(".platforms button")];
 const guessed = /Win/.test(navigator.platform) ? "windows" : /Mac/.test(navigator.platform) ? "macos" : "linux";
 fetch("wheels/latest.json").then((r) => r.json()).then((latest) => {
-  const wheelsUrl = new URL("wheels/", location.href).href;
-  promptText.textContent = promptText.textContent.replace("WHEELS_URL", wheelsUrl);
   const show = (os) => {
     platformButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.os === os)));
     commandText.textContent = installs[os](new URL(latest.wheels[os], wheelsUrl).href);
@@ -34,9 +74,10 @@ fetch("wheels/latest.json").then((r) => r.json()).then((latest) => {
   // The one-click Claude Desktop bundle for this platform (tools/build_mcpb.py)
   const bundle = latest.bundles && latest.bundles[guessed];
   if (bundle) {
-    const link = document.querySelector("#bundle");
-    link.href = new URL(bundle, wheelsUrl).href;
-    link.setAttribute("download", "");
+    for (const link of document.querySelectorAll("#bundle, #setup-bundle")) {
+      link.href = new URL(bundle, wheelsUrl).href;
+      link.setAttribute("download", "");
+    }
     const names = { windows: "Windows", linux: "Linux", macos: "macOS (Apple silicon)" };
     document.querySelector("#bundle-note").insertAdjacentHTML("afterbegin",
       `For ${names[guessed]}; <a href="wheels/">other platforms</a>. `);

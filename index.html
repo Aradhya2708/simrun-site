@@ -82,7 +82,7 @@
     <h1>Optimize your architecture<br> before you ship.</h1>
     <div class="lead">
       <p>Model your system, simulate traffic and failures, and find the lowest-cost design that meets your performance targets.</p>
-      <div class="actions"><a class="primary" href="#agent">Design with AI</a><a href="#example">View the results</a></div>
+      <div class="actions"><button type="button" class="primary" id="setup">Set up with your AI agent</button><a href="#agent">See it design a system</a></div>
     </div>
   </div>
 
@@ -94,6 +94,13 @@
     </div>
   </div>
 </header>
+<dialog id="setup-dialog" aria-labelledby="setup-title">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <h2 id="setup-title">Setup prompt copied</h2>
+  <p id="setup-status">Paste it into Claude Code, Cursor, Codex or any coding agent. It installs SimRUN, connects it over MCP and tells you when it's ready.</p>
+  <pre id="setup-prompt" tabindex="0"></pre>
+  <div class="actions"><button type="button" class="primary" id="setup-copy">Copy again</button><a id="setup-bundle" href="#install">Claude Desktop: one-click extension</a><a href="#manual" id="setup-manual">Install it yourself</a></div>
+</dialog>
 <main>
 <section id="agent">
   <h2>Ask your AI agent for a design. It brings evidence.</h2>
@@ -166,7 +173,15 @@
 <section id="install">
 <h2>Install SimRUN</h2>
 
-<p>SimRUN runs on your own machine. It needs Python 3.12 or later, on Windows (x64), Linux (x64) or macOS (Apple silicon). This puts it in its own environment and opens the design sandbox:</p>
+<p>The easiest way: give this prompt to your coding agent. It needs Python 3.12 or later on Windows (x64), Linux (x64) or macOS (Apple silicon); the agent checks that, installs SimRUN in its own environment and connects it over MCP.</p>
+<pre id="prompt" tabindex="0">Install SimRUN for me. It needs Python 3.12 or later: check which Python I have first. Create a virtual environment for it and install the SimRUN wheel for my platform from the list at WHEELS_URL into it.
+
+Run `python -m simrun mcp --check` with that environment's interpreter and confirm it prints `ready`. Register SimRUN as a stdio MCP server in this client if supported: the environment's interpreter, `-m simrun mcp`, and an absolute workspace path. Preserve other MCP entries. If the client needs a manual step or a restart, tell me exactly what to do. Give me the command that opens the local web app (`python -m simrun serve --open` with that interpreter). If setup fails, show me what failed.</pre>
+<div class="actions"><button class="primary" id="copy">Copy setup prompt</button><a href="get-started.html#agents">Other ways to connect</a></div>
+<p role="status"></p>
+
+<details id="manual"><summary>Or install it yourself</summary>
+<p>This puts SimRUN in its own environment and opens the design sandbox:</p>
 <div class="platforms" role="group" aria-label="Platform">
   <button type="button" data-os="windows">Windows</button>
   <button type="button" data-os="linux">Linux</button>
@@ -175,12 +190,7 @@
 <pre id="command" tabindex="0">See the releases for the wheel that fits your platform.</pre>
 <div class="actions"><button class="primary" id="copy-command">Copy command</button><a href="get-started.html">Get started</a></div>
 <p class="note" id="install-note">After that, <code>simrun serve --open</code> opens the sandbox again, and <code>simrun run model.sim</code> runs a model.</p>
-
-<details><summary>Or let your coding agent install it and connect it over MCP</summary><pre id="prompt" tabindex="0">Install SimRUN for me. It needs Python 3.12 or later: check which Python I have first. Create a virtual environment for it and install the SimRUN wheel for my platform from the list at WHEELS_URL into it.
-
-Run `python -m simrun mcp --check` with that environment's interpreter and confirm it prints `ready`. Register SimRUN as a stdio MCP server in this client if supported: the environment's interpreter, `-m simrun mcp`, and an absolute workspace path. Preserve other MCP entries. If the client needs a manual step or a restart, tell me exactly what to do. Give me the command that opens the local web app (`python -m simrun serve --open` with that interpreter). If setup fails, show me what failed.</pre></details>
-<div class="actions"><button id="copy">Copy setup prompt</button><a href="get-started.html#agents">Manual setup</a></div>
-<p role="status"></p>
+</details>
 </section>
 
 </main>
