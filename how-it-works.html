@@ -67,7 +67,7 @@
 <span class="k">service</span> db = postgres(pool: 40, vcpus: <span class="n">8</span>)
 <span class="k">link</span> api &lt;-&gt; db { latency 1ms }
 
-<span class="k">workload</span> users { arrivals poisson(<span class="n">1500/s</span>); send Checkout to api }
+<span class="k">workload</span> users { arrivals poisson(<span class="n">1000/s</span>); send Checkout to api }
 <span class="k">slo</span> Checkout { p99 &lt; 100ms; availability &gt; 99.9% }
 <span class="k">budget</span> { cost &lt; 1500/month }
 <span class="k">scenario</span> db_slow { fault { at 40s slow db x3 for 20s } }</pre>

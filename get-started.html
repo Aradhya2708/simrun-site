@@ -77,7 +77,7 @@ simrun mcp                    <span class="c"># the MCP server, for agents</span
   <h2 class="big">3 · A first model</h2>
   <div class="step" style="margin-top:24px;align-items:start">
     <div>
-      <p class="intro" style="margin-top:0">Save this as <code>shop.sim</code>. It is an API in front of a database, at 1,500 checkouts a second, with targets and a scenario where the database slows down.</p>
+      <p class="intro" style="margin-top:0">Save this as <code>shop.sim</code>. It is an API in front of a database, at 1,000 checkouts a second, with targets and a scenario where the database slows down.</p>
 <pre class="code" style="margin-top:18px">simrun check shop.sim
 simrun run shop.sim --replications auto
 simrun run shop.sim --scenario db_slow --replications auto</pre>
@@ -99,7 +99,7 @@ simrun run shop.sim --scenario db_slow --replications auto</pre>
 <span class="k">link</span> api &lt;-&gt; db { latency 1ms }
 
 <span class="k">workload</span> users {
-  arrivals poisson(<span class="n">1500/s</span>); send Checkout to api }
+  arrivals poisson(<span class="n">1000/s</span>); send Checkout to api }
 
 <span class="k">slo</span> Checkout { p99 &lt; 100ms; availability &gt; 99.9% }
 <span class="k">scenario</span> db_slow { fault { at 40s slow db x3 for 20s } }</pre>
