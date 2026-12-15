@@ -163,7 +163,9 @@ simrun run shop.sim --scenario db_slow --replications auto</pre>
     <div>
       <h3>Claude Code</h3>
 <pre class="code" style="margin-top:10px">claude mcp add simrun --scope user -- PY -m simrun mcp --workspace "$HOME/simrun-runs"</pre>
-      <h3 style="margin-top:22px">Claude Desktop (claude_desktop_config.json)</h3>
+      <h3 style="margin-top:22px">Claude Desktop, in one click</h3>
+      <p style="margin-top:10px;color:#dfe4ee">Download the extension for your platform from the <a href="wheels/">downloads</a> (the <code>.mcpb</code> files) and open it, or drag it onto Settings → Extensions. Claude Desktop asks where to keep runs, then SimRUN's tools appear. It needs Python 3.12 or later, but no install step.</p>
+      <h3 style="margin-top:22px">Claude Desktop, by hand (claude_desktop_config.json)</h3>
 <pre class="code" style="margin-top:10px">{
   <span class="s">"mcpServers"</span>: {
     <span class="s">"simrun"</span>: {

@@ -316,3 +316,30 @@ nav[data-open] .menu-toggle svg path { d: path("M6 6L18 18M18 6L6 18") }
   .actions a:not(.primary), .actions button, #install a:not(.primary), #install button { padding-block: 11px }
   .brand { padding-block: 9px }
 }
+
+/* The recorded agent session: messages and tool results, revealed one by one. */
+.session { list-style: none; padding: 0; margin: 40px 0 34px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 860px }
+.session li { padding: 18px 22px; background: var(--surface); border-left: 3px solid #526687; transition: opacity .5s, transform .5s }
+.session li.you { background: transparent; border: 1px solid var(--rule) }
+.session li.agent { border-left-color: var(--cream) }
+.session li.bad { border-left-color: var(--coral) }
+.session li.good { border-left-color: #7fd1a8 }
+.session b { display: block; font-weight: 500; font-size: 14px; letter-spacing: .04em; color: var(--muted); margin-bottom: 6px }
+.session li.tool b { font-family: Consolas, monospace; letter-spacing: 0 }
+.session p { margin: 0; color: var(--cream); font-size: clamp(16px,1.25vw,19px) }
+.session code { font-family: Consolas, monospace }
+.session table { margin: 4px 0 0; font-size: clamp(15px,1.15vw,17px) }
+.session th, .session td { padding-block: 8px; white-space: normal; vertical-align: top }
+.session td:first-child { padding-right: 16px; text-align: left }
+.session td:last-child { color: inherit }
+.session tr:not(:first-child) td:last-child { color: #9fe0bd }
+.session tr:first-child td:last-child { color: #ffab9f }
+.session.replaying li.hidden { opacity: 0; transform: translateY(12px) }
+#agent .actions { display: flex; gap: 14px 24px; align-items: center; flex-wrap: wrap }
+#agent .actions button { background: none; border: 0; color: var(--muted); font: inherit; cursor: pointer; padding: 10px 0 }
+#agent .actions button:hover { color: #ffab9f }
+#agent .note { margin-top: 20px; font-size: 16px }
+#agent .note a { text-decoration: underline; text-underline-offset: 5px }
+@media (max-width: 700px) {
+  .session li { padding: 14px 16px }
+}

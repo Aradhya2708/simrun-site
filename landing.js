@@ -31,6 +31,16 @@ fetch("wheels/latest.json").then((r) => r.json()).then((latest) => {
   };
   platformButtons.forEach((b) => (b.onclick = () => show(b.dataset.os)));
   show(guessed);
+  // The one-click Claude Desktop bundle for this platform (tools/build_mcpb.py)
+  const bundle = latest.bundles && latest.bundles[guessed];
+  if (bundle) {
+    const link = document.querySelector("#bundle");
+    link.href = new URL(bundle, wheelsUrl).href;
+    link.setAttribute("download", "");
+    const names = { windows: "Windows", linux: "Linux", macos: "macOS (Apple silicon)" };
+    document.querySelector("#bundle-note").insertAdjacentHTML("afterbegin",
+      `For ${names[guessed]}; <a href="wheels/">other platforms</a>. `);
+  }
 }).catch(() => {
   document.querySelector(".platforms").hidden = true;
 });
@@ -88,3 +98,30 @@ function drawSignal() {
 }
 new ResizeObserver(drawSignal).observe(document.querySelector(".signal"));
 drawSignal();
+
+
+// The recorded agent session: reveal its steps one by one the first time it scrolls into view.
+const session = document.querySelector(".session");
+const steps = [...session.children];
+let replayTimer;
+function replaySession() {
+  clearTimeout(replayTimer);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  session.classList.add("replaying");
+  steps.forEach((step) => step.classList.add("hidden"));
+  let i = 0;
+  const next = () => {
+    steps[i].classList.remove("hidden");
+    i += 1;
+    if (i < steps.length) replayTimer = setTimeout(next, i === 1 ? 900 : 1300);
+  };
+  replayTimer = setTimeout(next, 200);
+}
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {  // hidden until it comes into view
+  session.classList.add("replaying");
+  steps.forEach((step) => step.classList.add("hidden"));
+}
+document.querySelector("#replay-session").onclick = replaySession;
+new IntersectionObserver((entries, observer) => {
+  if (entries.some((e) => e.isIntersecting)) { observer.disconnect(); replaySession(); }
+}, { threshold: .25 }).observe(session);

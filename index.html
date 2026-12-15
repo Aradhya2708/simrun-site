@@ -82,7 +82,7 @@
     <h1>Optimize your architecture<br> before you ship.</h1>
     <div class="lead">
       <p>Model your system, simulate traffic and failures, and find the lowest-cost design that meets your performance targets.</p>
-      <div class="actions"><a class="primary" href="#install">Set up with AI</a><a href="#example">View the results</a></div>
+      <div class="actions"><a class="primary" href="#agent">Design with AI</a><a href="#example">View the results</a></div>
     </div>
   </div>
 
@@ -95,6 +95,32 @@
   </div>
 </header>
 <main>
+<section id="agent">
+  <h2>Ask your AI agent for a design. It brings evidence.</h2>
+  <p>SimRUN gives Claude and other MCP clients tools to model a system, run it through traffic and failures, and compare designs. This is a real session, replayed: every number below came from those runs.</p>
+  <ol class="session" aria-label="A recorded design session">
+    <li class="you"><b>You</b><p>Design a ticket booking site: browse events, hold seats, pay and confirm. About 200,000 users, on-sale days 5× busier, $1,500 a month. It has to survive losing a zone or the payment provider, which takes about 250 ms at p99.</p></li>
+    <li class="tool"><b>simrun_intake</b><p>69 requests/s on average, 347/s at peak. Six scenarios: normal, peak, zone loss, payments outage, and both failures at peak. Storage and egress: $558 a month.</p></li>
+    <li class="tool"><b>simrun_check</b><p>No route from <code>api</code> to <code>db</code>. The agent adds zone latencies; the model checks clean.</p></li>
+    <li class="tool bad"><b>simrun_experiment</b><p>3 designs × 6 scenarios. None passes: booking p99 is 327–367 ms against a 300 ms target, and when payments go down only 72% of bookings succeed.</p></li>
+    <li class="agent"><b>Claude</b><p>300 ms isn't reachable when the provider alone takes 250 ms, so booking gets 500 ms. If a charge fails or takes over 400 ms, hold the seat and confirm by email instead of failing the booking.</p></li>
+    <li class="tool good"><b>simrun_experiment</b>
+      <table><caption>Second experiment, 18 runs</caption>
+        <thead><tr><th scope="col">Design</th><th scope="col">Compute</th><th scope="col">Result</th></tr></thead>
+        <tbody>
+          <tr><td>2 zones, booking fails with payment</td><td>$489</td><td>72.2% of bookings in an outage</td></tr>
+          <tr><td>2 zones, seat holds</td><td>$489</td><td>Meets everything</td></tr>
+          <tr><td>3 zones, seat holds</td><td>$551</td><td>Meets everything</td></tr>
+        </tbody></table></li>
+    <li class="tool good"><b>simrun_design</b><p>Meets all 5 requirements in all 6 scenarios. $1,048 a month all in. Worst p99 420 ms (booking, payments outage); worst availability 99.938% (booking, peak and zone loss).</p></li>
+  </ol>
+  <div class="actions">
+    <a class="primary" id="bundle" href="#install">Add to Claude Desktop</a>
+    <a href="sample-design.html">Read the design it wrote</a>
+    <button type="button" id="replay-session">Replay</button>
+  </div>
+  <p class="note" id="bundle-note">Opens in Claude Desktop as an extension. Needs Python 3.12 or later. For Claude Code, Cursor and other MCP clients, see <a href="get-started.html#agents">Connect an agent</a>.</p>
+</section>
 <section id="example">
   <h2>What changed at checkout?</h2>
   <p>At 2,400 checkouts per second, the original design runs four API replicas and four database replicas. SimRUN found that two of each could handle the same traffic with eight cores per database instead of four.</p>

@@ -114,7 +114,7 @@ const designs = [before, after].map(({sizes}) => [
   makeElement("span", "API × " + sizes.api_replicas, document.querySelector(".api"), "layer"),
   makeElement("span", sizes.db_replicas + " DBs × " + sizes.db_cores + " cores", document.querySelector(".db"), "layer")
 ]);
-const table = document.querySelector("tbody");
+const table = document.querySelector("#example tbody");
 for (const [name, value] of [
   ["API replicas", run => run.sizes.api_replicas],
   ["Database replicas", run => run.sizes.db_replicas],
