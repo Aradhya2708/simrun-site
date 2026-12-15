@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimRUN | Design and optimize distributed systems</title>
+<meta name="description" content="Model distributed systems, simulate traffic and failures, and optimize cost, latency and availability against your targets.">
+<meta property="og:title" content="SimRUN | Optimize your architecture before you ship">
+<meta property="og:description" content="Simulate your design and find a lower-cost configuration that meets your performance targets.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="brand/favicon.svg">
+<link rel="stylesheet" href="landing.css">
+<script defer src="replay-data.js"></script>
+<script defer src="replay.js"></script>
+<script defer src="landing.js"></script>
+</head>
+<body>
+<div id="opening" hidden>
+  <div class="lockup" aria-hidden="true">
+    <img class="symbol" src="brand/simrun.svg" alt="">
+    <img class="name" src="brand/simrun.svg" alt="">
+  </div>
+  <div class="cube" aria-hidden="true">
+    <div class="lid"></div><div class="left"></div><div class="right"></div>
+  </div>
+</div>
+<script>
+  if (!location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.querySelector("#opening").hidden = false;
+    window.addEventListener("load", () => {
+      if (!document.querySelector("header").inert) document.querySelector("#opening").hidden = true;
+    });
+  }
+</script>
+<header id="overview">
+  <div class="signal" aria-hidden="true">
+    <canvas></canvas><canvas></canvas>
+  </div>
+  <nav aria-label="Main">
+    <a class="brand" href="#overview" aria-label="SimRUN, replay intro" title="Replay intro"><img src="brand/simrun.svg" alt="simrun" width="130" height="31"></a>
+    <div class="links">
+      <a href="#example">How it works</a>
+      <a href="#uses">Use cases</a>
+      <a href="#install">Install</a>
+    </div>
+    <a class="docs" href="QUICKSTART.html" aria-label="Documentation">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10-1v14"/></svg>
+      <span>Docs</span>
+    </a>
+  </nav>
+
+  <div class="demo" aria-label="Checkout design walkthrough" role="group">
+    <div class="scenario">
+      <div class="narrative"></div>
+      <div class="route" aria-label="Checkout architecture">
+        <div class="node">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h3l3 12h11l3-9H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+          Checkout
+        </div>
+        <i></i>
+        <div class="node">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M6 7.5h3M6 16.5h3"/></svg>
+          <div class="api"></div>
+        </div>
+        <i></i>
+        <div class="node">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg>
+          <div class="db"></div>
+        </div>
+      </div>
+    </div>
+    <aside aria-label="Checkout measurements"></aside>
+  </div>
+
+  <div class="intro">
+    <h1>Optimize your architecture<br> before you ship.</h1>
+    <div class="lead">
+      <p>Model your system, simulate traffic and failures, and find the lowest-cost design that meets your performance targets.</p>
+      <div class="actions"><a class="primary" href="#install">Set up with AI</a><a href="#example">View the results</a></div>
+    </div>
+  </div>
+
+  <div class="timeline" role="group" aria-label="Design walkthrough controls">
+    <button id="pause" aria-label="Pause walkthrough"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+    <div class="stages">
+      <div class="rail" aria-hidden="true"><div></div></div>
+      <button>Design</button><button>Simulate</button><button>Optimize</button><button>Compare</button>
+    </div>
+  </div>
+</header>
+<main>
+<section id="example">
+  <h2>What changed at checkout?</h2>
+  <p>At 2,400 checkouts per second, the original design runs four API replicas and four database replicas. SimRUN found that two of each could handle the same traffic with eight cores per database instead of four.</p>
+  <table>
+    <caption>Peak traffic simulation</caption>
+    <thead><tr><th scope="col">Measure</th><th scope="col">Original</th><th scope="col">Optimized</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p id="finding"></p>
+  <details>
+    <summary>How SimRUN measured these results</summary>
+    <p id="method"></p>
+    <p>The search checks normal traffic, peak traffic and a ten-second zone outage separately. Each design must keep p99 below 100 ms and availability above 99.9% within a $1,500 monthly compute budget. The search adds a 10% safety margin to performance targets and checks the shortlist on fresh random seeds.</p>
+    <p>Monthly compute uses 730 hours at the model’s instance prices. The ribbed background follows mean request latency over time, blending the original trace into the optimized one.</p>
+    <a href="OPTIMIZE.html">Read about the optimizer</a>
+  </details>
+</section>
+<section id="uses">
+  <h2>What can you test?</h2>
+  <details>
+    <summary>Can a smaller deployment handle peak traffic?</summary>
+    <p>Set a monthly budget and latency target. Let the optimizer vary replica counts, CPU cores and pool sizes, then review which configurations meet your limits.</p>
+    <a href="OPTIMIZE.html">Explore capacity planning</a>
+  </details>
+  <details>
+    <summary>Will retries make an outage last longer?</summary>
+    <p>Reduce backend capacity for ten seconds. Compare recovery with and without retries to see whether the queue drains when capacity returns.</p>
+    <a href="SHOWCASE.html">Explore failure simulations</a>
+  </details>
+  <details>
+    <summary>Is a larger cache worth the cost?</summary>
+    <p>Model the product catalog and vary the cache size. Compare hit rates, database load and tail latency, then include the price of each size in your model.</p>
+    <a href="LANGUAGE.html">Explore the modeling language</a>
+  </details>
+  <details>
+    <summary>How does a design hold up when a zone fails?</summary>
+    <p>Place replicas across zones and simulate losing one. Check availability and latency during the outage and review the recovery timeline.</p>
+    <a href="OUTPUTS.html">Explore run reports</a>
+  </details>
+</section>
+
+<section id="install">
+<h2>Install SimRUN</h2>
+
+<p>SimRUN runs on your own machine. It needs Python 3.12 or later, on Windows (x64), Linux (x64) or macOS (Apple silicon). This puts it in its own environment and opens the design sandbox:</p>
+<div class="platforms" role="group" aria-label="Platform">
+  <button type="button" data-os="windows">Windows</button>
+  <button type="button" data-os="linux">Linux</button>
+  <button type="button" data-os="macos">macOS</button>
+</div>
+<pre id="command" tabindex="0">See the releases for the wheel that fits your platform.</pre>
+<div class="actions"><button class="primary" id="copy-command">Copy command</button><a href="QUICKSTART.html">Quickstart</a></div>
+<p class="note" id="install-note">After that, <code>simrun serve --open</code> opens the sandbox again, and <code>simrun run model.sim</code> runs a model.</p>
+
+<details><summary>Or let your coding agent install it and connect it over MCP</summary><pre id="prompt" tabindex="0">Install SimRUN for me. It needs Python 3.12 or later: check which Python I have first. Create a virtual environment for it and install the SimRUN wheel for my platform from the list at WHEELS_URL into it.
+
+Run `python -m simrun mcp --check` with that environment's interpreter and confirm it prints `ready`. Register SimRUN as a stdio MCP server in this client if supported: the environment's interpreter, `-m simrun mcp`, and an absolute workspace path. Preserve other MCP entries. If the client needs a manual step or a restart, tell me exactly what to do. Give me the command that opens the local web app (`python -m simrun serve --open` with that interpreter). If setup fails, show me what failed.</pre></details>
+<div class="actions"><button id="copy">Copy setup prompt</button><a href="AGENTS.html">Manual setup</a></div>
+<p role="status"></p>
+</section>
+
+</main>
+<footer>
+  <a href="#overview" aria-label="Back to top"><img src="brand/simrun.svg" alt="simrun" width="130" height="31"></a>
+  <div>
+    <h3>Product</h3>
+    <a href="#example">How it works</a>
+    <a href="#uses">Use cases</a>
+    <a href="#install">Install SimRUN</a>
+  </div>
+  <div>
+    <h3>Resources</h3>
+    <a href="QUICKSTART.html">Quickstart</a>
+    <a href="SANDBOX.html">Design sandbox</a>
+    <a href="OPTIMIZE.html">Optimizer</a>
+    <a href="MCP.html">MCP integration</a>
+  </div>
+  <div>
+    <h3>Contact</h3>
+    <a href="https://github.com/Aradhya2708/simrun-site/issues">Report an issue</a>
+  </div>
+</footer>
+</body>
+</html>

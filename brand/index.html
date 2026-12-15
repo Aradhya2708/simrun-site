@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>simrun identity</title>
+<link rel="icon" href="favicon.svg">
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #01010d; color: #f4f4ff; font: 16px/1.5 system-ui, sans-serif }
+  header, footer, section { display: flex; align-items: center; justify-content: space-between }
+  header, footer { padding: 0 5vw; height: 7vw; min-height: 66px; gap: 12px }
+  header { color: #b7b7d9 }
+  button { padding: 8px 14px; background: transparent; border: 1px solid #6868a0; border-radius: 6px; color: inherit; font: inherit; cursor: pointer }
+  button:hover, button:focus-visible { color: #88f9c0; border-color: currentColor }
+  main { height: 29vw; display: grid; place-items: center }
+  main img { width: 54vw; margin-bottom: 4vw }
+  section { height: 19vw }
+  figure { margin: 0; height: 100%; display: grid; place-items: center; width: 25%; background: #11112a }
+  figure:first-child { width: 50%; background: #f4f4ff }
+  figure:first-child img { width: 65% }
+  figure:nth-child(2) { background: #6331fb }
+  figure:last-child { background: #88f9c0 }
+  figure svg { width: 8vw }
+  footer div { display: flex; align-items: center; gap: 14px }
+  footer img { vertical-align: middle }
+  span { color: #b7b7d9; font: 14px Consolas, monospace }
+  @media(max-width:680px) {
+    header, footer { font-size: 13px }
+    main { height: 60vw }
+    main img { width: 80vw }
+    section { height: auto; flex-wrap: wrap }
+    figure:first-child { width: 100% }
+    figure { width: 50%; height: 40vw }
+    figure svg { width: 16vw }
+    footer { flex-wrap: wrap; padding-block: 20px; height: auto }
+    footer div { gap: 6px }
+  }
+</style>
+<header>SimRUN / Identity <button type="button">Replay motion</button></header>
+<main><img src="motion.svg" alt="simrun"></main>
+<section aria-label="One-color versions">
+  <figure><img src="simrun-mono.svg" alt="simrun in onyx"></figure>
+  <figure><svg viewBox="0 0 96 120" fill="#f4f4ff">  <path d="M60 0 90 15 18 51 54 69 36 78 0 60V30Z"/>
+  <path d="M36 120 6 105 78 69 42 51 60 42 96 60V90Z"/></svg></figure>
+  <figure><svg viewBox="0 0 96 120" fill="#01010d">  <path d="M60 0 90 15 18 51 54 69 36 78 0 60V30Z"/>
+  <path d="M36 120 6 105 78 69 42 51 60 42 96 60V90Z"/></svg></figure>
+</section>
+<footer>
+  <div><img src="favicon.svg" width="16" alt=""><span>16 px</span></div>
+  <div><img src="mark.svg" height="24" alt=""><span>24 px</span></div>
+  <div><img src="mark.svg" height="32" alt=""><span>32 px</span></div>
+  <div><img src="simrun.svg" height="32" alt="simrun"></div>
+</footer>
+<script>
+  document.querySelector('button').onclick = () => {
+    document.querySelector('main img').src = 'motion.svg?play=' + Date.now();
+  };
+</script>
+</html>

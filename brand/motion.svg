@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -10 517 140" role="img" aria-label="simrun">
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .upper, .lower { animation: split 2.2s cubic-bezier(.48,0,.22,1) both }
+      .lower { animation-name: join }
+      .depth { animation: extrude 2.2s cubic-bezier(.48,0,.22,1) both }
+      @keyframes split {
+        0%, 100% { transform: translate(0,0) }
+        38%, 54% { transform: translate(-9px,-9px) }
+      }
+      @keyframes join {
+        0%, 100% { transform: translate(0,0) }
+        38%, 54% { transform: translate(9px,2px) }
+      }
+      @keyframes extrude {
+        0%, 100% { transform: scaleY(0) }
+        38%, 54% { transform: scaleY(1) }
+      }
+    }
+    .depth { transform: scaleY(0) }
+  </style>
+  <g class="lower">
+    <g transform="matrix(1 -.5 0 1 36 120)">
+      <path class="depth" fill="#4014B0" d="M0 0h60v7H0z"/>
+    </g>
+    <g transform="matrix(1 .5 0 1 6 105)">
+      <path class="depth" fill="#5120DA" d="M0 0h30v7H0z"/>
+    </g>
+    <g transform="matrix(1 .5 0 1 42 51)">
+      <path class="depth" fill="#4014B0" d="M0 0h36v7H0z"/>
+    </g>
+    <path fill="#6331FB" d="M36 120 6 105 78 69 42 51 60 42 96 60V90Z"/>
+  </g>
+  <g class="upper">
+    <g transform="matrix(1 -.5 0 1 18 51)">
+      <path class="depth" fill="#3CA583" d="M0 0h72v7H0z"/>
+    </g>
+    <g transform="matrix(1 .5 0 1 0 60)">
+      <path class="depth" fill="#62D6A1" d="M0 0h36v7H0z"/>
+    </g>
+    <g transform="matrix(1 -.5 0 1 36 78)">
+      <path class="depth" fill="#3CA583" d="M0 0h18v7H0z"/>
+    </g>
+    <path fill="#88F9C0" d="M60 0 90 15 18 51 54 69 36 78 0 60V30Z"/>
+  </g>
+  <g fill="#F4F4FF" transform="translate(125 36)">
+    <path d="M1 48 13 42C16 48 21 51 29 51 36 51 40 49 40 45 40 34 3 42 3 18 3 6 14 -1 28 -1 39 -1 48 3 53 13L41 19C38 13 33 11 27 11 21 11 17 13 17 17 17 28 54 20 54 44 54 56 43 63 28 63 15 63 6 58 1 48Z"/>
+    <circle cx="72" cy="-16" r="8.5"/>
+    <path d="M65 1H79V62H65Z"/>
+    <path d="M94 62V1H108V9Q114 -1 127 -1 141 -1 146 11Q153 -1 168 -1C182 -1 190 9 190 25V62H176V26C176 16 172 12 164 12S150 18 150 28V62H136V26C136 16 132 12 124 12S108 18 108 28V62Z"/>
+    <path d="M205 62V1H219V12Q225 0 241 0V15C227 14 219 20 219 34V62Z"/>
+    <path d="M250 1H264V36C264 46 269 50 277 50 287 50 293 43 293 33V1H307V62H293V53Q286 63 273 63C259 63 250 54 250 38Z"/>
+    <path d="M322 62V1H336V10Q343 -1 357 -1C371 -1 380 9 380 24V62H366V27C366 17 361 12 353 12 343 12 336 19 336 29V62Z"/>
+  </g>
+</svg>

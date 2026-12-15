@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" role="img" aria-label="simrun">
+  <rect width="16" height="16" rx="3" fill="#01010D"/>
+  <path fill="#88F9C0" d="M9.5 1 13 2.75 4 7.25 8 9.25 6 10.25 2 8.25V4.75Z"/>
+  <path fill="#6331FB" d="M6.5 15 3 13.25 12 8.75 8 6.75 10 5.75 14 7.75V11.25Z"/>
+</svg>
