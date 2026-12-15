@@ -9,17 +9,19 @@
 <link rel="stylesheet" href="site.css">
 <script defer src="examples-data.js"></script>
 <script defer src="site.js"></script>
+<script defer src="menu.js"></script>
 </head>
 <body>
-<header class="topbar"><div class="wrap">
+<header class="topbar" data-menu><div class="wrap">
   <a class="brand" href="index.html" aria-label="SimRUN home"><img src="brand/simrun.svg" alt="simrun" width="118" height="28"></a>
-  <nav aria-label="Main">
+  <nav aria-label="Main" id="site-menu">
     <a href="how-it-works.html" aria-current="page">How it works</a>
     <a href="examples.html">Examples</a>
     <a href="use-cases.html">Use cases</a>
     <a href="get-started.html">Get started</a>
   </nav>
   <a class="cta" href="index.html#install">Install</a>
+  <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div></header>
 
 <main>
@@ -28,7 +30,7 @@
   <h1>A wind tunnel for system designs.</h1>
   <p class="lede">You describe an architecture: its services, links, traffic, targets and the failures it has to survive. SimRUN simulates it request by request, reports what happened with error bars, and searches for the cheapest version that still meets every target. Nothing is deployed, and the same inputs always give the same answer.</p>
   <figure class="figure" style="margin-top:40px">
-    <svg id="pipeline" viewBox="0 0 1100 150" role="img" aria-label="The SimRUN pipeline: model, check, simulate, analyse, optimize, review"></svg>
+    <div class="scroll"><svg id="pipeline" viewBox="0 0 1100 150" role="img" aria-label="The SimRUN pipeline: model, check, simulate, analyse, optimize, review"></svg></div>
   </figure>
   <div class="toc">
     <a href="#model">1 · The model</a>
@@ -88,7 +90,7 @@
     </div>
     <figure class="figure">
       <button class="replay" data-replay="event-loop">Replay</button>
-      <svg id="event-loop" viewBox="0 0 640 330" role="img" aria-label="An event list feeding a simulated clock and a small architecture"></svg>
+      <div class="scroll"><svg id="event-loop" viewBox="0 0 640 330" role="img" aria-label="An event list feeding a simulated clock and a small architecture"></svg></div>
       <figcaption>Illustration: the event list on the left is always sorted by time. Each step pops the first event, advances the clock to it, and moves the request it belongs to.</figcaption>
     </figure>
   </div>
@@ -102,7 +104,7 @@
     </div>
     <figure class="figure">
       <button class="replay" data-replay="service">Replay</button>
-      <svg id="service" viewBox="0 0 640 300" role="img" aria-label="Requests queueing for the cores of a service"></svg>
+      <div class="scroll"><svg id="service" viewBox="0 0 640 300" role="img" aria-label="Requests queueing for the cores of a service"></svg></div>
       <figcaption>Illustration: four cores, a bounded queue. Arrivals speed up halfway through; utilization nears 100% and the queue, then latency, grows.</figcaption>
     </figure>
   </div>
@@ -120,7 +122,7 @@
     </div>
     <figure class="figure">
       <button class="replay" data-replay="retry">Replay</button>
-      <svg id="retry" viewBox="0 0 640 300" role="img" aria-label="A retry storm: failed calls are retried and multiply the load"></svg>
+      <div class="scroll"><svg id="retry" viewBox="0 0 640 300" role="img" aria-label="A retry storm: failed calls are retried and multiply the load"></svg></div>
       <figcaption>Illustration: the backend slows down; calls time out and are retried; the backend now sees several times the load, and keeps failing after the slowdown ends.</figcaption>
     </figure>
   </div>
@@ -134,7 +136,7 @@
     </div>
     <figure class="figure">
       <button class="replay" data-replay="paired">Replay</button>
-      <svg id="paired-lanes" viewBox="0 0 640 280" role="img" aria-label="The same requests sent to two designs"></svg>
+      <div class="scroll"><svg id="paired-lanes" viewBox="0 0 640 280" role="img" aria-label="The same requests sent to two designs"></svg></div>
       <figcaption>Illustration: the same requests (same colours, same timing) go to both designs. Only the design differs, so the difference in latency is the design's.</figcaption>
     </figure>
   </div>
@@ -153,7 +155,7 @@
     </div>
     <figure class="figure">
       <button class="replay" data-replay="ci">Replay</button>
-      <svg id="ci" viewBox="0 0 640 300" role="img" aria-label="A confidence interval narrowing as replications are added"></svg>
+      <div class="scroll"><svg id="ci" viewBox="0 0 640 300" role="img" aria-label="A confidence interval narrowing as replications are added"></svg></div>
       <figcaption>Illustration: each dot is one replication's p99. The interval narrows as runs are added; once it is clearly below the target, the verdict is "met".</figcaption>
     </figure>
   </div>
@@ -178,7 +180,7 @@
     </div>
     <figure class="figure">
       <button class="replay" data-replay="funnel">Replay</button>
-      <svg id="funnel" viewBox="0 0 640 330" role="img" aria-label="Candidates filtered by each evaluation level"></svg>
+      <div class="scroll"><svg id="funnel" viewBox="0 0 640 330" role="img" aria-label="Candidates filtered by each evaluation level"></svg></div>
       <figcaption id="funnel-caption">From the Black Friday checkout example: the candidates the search looked at, and where each was decided.</figcaption>
     </figure>
   </div>
@@ -196,7 +198,7 @@
     </div>
     <figure class="figure">
       <button class="replay" data-replay="walk">Replay</button>
-      <svg id="walk" viewBox="0 0 640 360" role="img" aria-label="A search walking the feasibility boundary on a grid of designs"></svg>
+      <div class="scroll"><svg id="walk" viewBox="0 0 640 360" role="img" aria-label="A search walking the feasibility boundary on a grid of designs"></svg></div>
       <figcaption>Illustration: two sizes, one grid. Green designs meet every target. The seed lands near the boundary; the walk steps to cheaper neighbours until none passes.</figcaption>
     </figure>
   </div>

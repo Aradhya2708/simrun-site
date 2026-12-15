@@ -7,17 +7,19 @@
 <meta name="description" content="What teams use SimRUN for: capacity planning, failure drills, cost, data correctness, streams, architecture decisions, and AI agents that design systems.">
 <link rel="icon" type="image/svg+xml" href="brand/favicon.svg">
 <link rel="stylesheet" href="site.css">
+<script defer src="menu.js"></script>
 </head>
 <body>
-<header class="topbar"><div class="wrap">
+<header class="topbar" data-menu><div class="wrap">
   <a class="brand" href="index.html" aria-label="SimRUN home"><img src="brand/simrun.svg" alt="simrun" width="118" height="28"></a>
-  <nav aria-label="Main">
+  <nav aria-label="Main" id="site-menu">
     <a href="how-it-works.html">How it works</a>
     <a href="examples.html">Examples</a>
     <a href="use-cases.html" aria-current="page">Use cases</a>
     <a href="get-started.html">Get started</a>
   </nav>
   <a class="cta" href="index.html#install">Install</a>
+  <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div></header>
 
 <main>

@@ -6,6 +6,10 @@
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const DATA = window.SIMRUN_EXAMPLES;
   const $ = (id) => document.getElementById(id);
+  // Charts are drawn for the width they get: narrower (and so with larger text) on phones.
+  const NARROW = window.matchMedia("(max-width: 700px)").matches;
+  const VW = NARROW ? 400 : 640;
+  const sized = (svg, height = 300) => { svg.setAttribute("viewBox", `0 0 ${VW} ${height}`); return svg; };
 
   const pct = (v, d = 1) => (v === null || v === undefined ? "–" : `${(v * 100).toFixed(v === 1 ? 0 : d)}%`);
   const ms = (v) => (v === null || v === undefined ? "–" : v >= 5000 ? `${(v / 1000).toFixed(1)} s` : `${fmt(v, v < 100 ? 1 : 0)} ms`);
@@ -79,7 +83,8 @@
   function lineChart(id, { series, xMax, bands = [], yLabel = "" }) {
     const svg = $(id);
     if (!svg) return;
-    const X0 = 56, X1 = 620, Y0 = 250, Y1 = 22;
+    sized(svg);
+    const X0 = NARROW ? 46 : 56, X1 = VW - 16, Y0 = 250, Y1 = 22;
     const yMax = niceMax(Math.max(...series.flatMap((s) => s.points.map((p) => p[1]))) * 1.05);
     const sx = (t) => X0 + (t / xMax) * (X1 - X0), sy = (v) => Y0 - (v / yMax) * (Y0 - Y1);
     bands.forEach((b) => {
@@ -91,7 +96,7 @@
       el("line", { x1: X0, x2: X1, y1: sy(v), y2: sy(v), class: "svg-grid" }, svg);
       el("text", { x: X0 - 8, y: sy(v) + 4, "text-anchor": "end", class: "svg-small" }, svg, fmt(v));
     }
-    for (let t = 0; t <= xMax; t += 30) el("text", { x: sx(t), y: Y0 + 18, "text-anchor": "middle", class: "svg-small" }, svg, `${t} s`);
+    for (let t = 0; t <= xMax; t += NARROW ? 60 : 30) el("text", { x: sx(t), y: Y0 + 18, "text-anchor": "middle", class: "svg-small" }, svg, `${t} s`);
     if (yLabel) el("text", { x: X0, y: 12, class: "svg-small" }, svg, yLabel);
     const paths = series.map((s) => {
       const d = s.points.map((p, i) => `${i ? "L" : "M"}${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join("");
@@ -181,7 +186,8 @@
                        ms(r.p99), pct(r.during.availability)]), rows.indexOf(s));
     // bars: lost writes per replication
     const svg = $("c-ledger");
-    const X0 = 56, X1 = 620, Y0 = 250, Y1 = 30;
+    sized(svg);
+    const X0 = NARROW ? 40 : 56, X1 = VW - 16, Y0 = 250, Y1 = 30;
     const yMax = niceMax(Math.max(...a.lost) * 1.15);
     const sy = (v) => Y0 - (v / yMax) * (Y0 - Y1);
     for (let i = 0; i <= 4; i++) {
@@ -192,18 +198,19 @@
     const groups = a.lost.length, gw = (X1 - X0) / groups, bars = [];
     a.lost.forEach((_, i) => {
       const gx = X0 + i * gw;
-      el("text", { x: gx + gw / 2, y: Y0 + 20, "text-anchor": "middle", class: "svg-small" }, svg, `replication ${i + 1}`);
+      el("text", { x: gx + gw / 2, y: Y0 + 20, "text-anchor": "middle", class: "svg-small" }, svg, NARROW ? `run ${i + 1}` : `replication ${i + 1}`);
       [[a, COLORS.coral, -1], [s, COLORS.mint, 1]].forEach(([r, color, side]) => {
-        const v = r.lost[i] || 0, x = gx + gw / 2 + (side < 0 ? -52 : 6);
-        const bar = el("rect", { x, width: 46, y: Y0, height: 0, rx: 4, fill: color }, svg);
-        el("text", { x: x + 23, y: sy(v) - 8, "text-anchor": "middle", class: "svg-label" }, svg, fmt(v));
+        const v = r.lost[i] || 0, bw = NARROW ? 34 : 46, x = gx + gw / 2 + (side < 0 ? -bw - 6 : 6);
+        const bar = el("rect", { x, width: bw, y: Y0, height: 0, rx: 4, fill: color }, svg);
+        el("text", { x: x + bw / 2, y: sy(v) - 8, "text-anchor": "middle", class: "svg-label" }, svg, fmt(v));
         bars.push({ node: bar, attr: "y", from: Y0, to: sy(v), attr2: "height", from2: 0, to2: Math.max(v ? 0 : 2, Y0 - sy(v)) });
       });
     });
-    el("rect", { x: 380, y: 6, width: 10, height: 10, rx: 2, fill: COLORS.coral }, svg);
-    el("text", { x: 396, y: 15, class: "svg-small" }, svg, "asynchronous");
-    el("rect", { x: 490, y: 6, width: 10, height: 10, rx: 2, fill: COLORS.mint }, svg);
-    el("text", { x: 506, y: 15, class: "svg-small" }, svg, "sync to one follower");
+    const LX = NARROW ? 40 : 380, LX2 = NARROW ? 170 : 490;
+    el("rect", { x: LX, y: 6, width: 10, height: 10, rx: 2, fill: COLORS.coral }, svg);
+    el("text", { x: LX + 16, y: 15, class: "svg-small" }, svg, "asynchronous");
+    el("rect", { x: LX2, y: 6, width: 10, height: 10, rx: 2, fill: COLORS.mint }, svg);
+    el("text", { x: LX2 + 16, y: 15, class: "svg-small" }, svg, NARROW ? "sync 1" : "sync to one follower");
     growBars(svg, bars);
     arch("a-ledger", {
       zones: [{ x: 300, y: 8, w: 330, h: 74, label: "eu-1a", down: true }, { x: 300, y: 94, w: 330, h: 74, label: "eu-1b" }, { x: 300, y: 180, w: 330, h: 74, label: "eu-1c" }],
@@ -262,7 +269,8 @@
     table("t-dispatch", ["Design", "Orders published", "Dispatched", "Waiting at the end", "Order to dispatch, p99", "Place order, p99"],
       rows.map((r) => [NAMES[r.id], fmt(r.s.published), fmt(r.s.acked), fmt(r.s.backlog), ms(r.s.end_to_end_p99_ms), ms(r.place)]), rows.indexOf(both));
     const svg = $("c-dispatch");
-    const X0 = 190, X1 = 540, max = Math.max(...rows.map((r) => r.s.published));
+    sized(svg);
+    const X0 = NARROW ? 118 : 190, X1 = VW - (NARROW ? 84 : 100), max = Math.max(...rows.map((r) => r.s.published));
     const bars = [];
     rows.forEach((r, i) => {
       const y = 30 + i * 62;

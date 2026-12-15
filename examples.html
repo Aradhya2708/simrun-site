@@ -10,17 +10,19 @@
 <script defer src="examples-data.js"></script>
 <script defer src="site.js"></script>
 <script defer src="examples.js"></script>
+<script defer src="menu.js"></script>
 </head>
 <body>
-<header class="topbar"><div class="wrap">
+<header class="topbar" data-menu><div class="wrap">
   <a class="brand" href="index.html" aria-label="SimRUN home"><img src="brand/simrun.svg" alt="simrun" width="118" height="28"></a>
-  <nav aria-label="Main">
+  <nav aria-label="Main" id="site-menu">
     <a href="how-it-works.html">How it works</a>
     <a href="examples.html" aria-current="page">Examples</a>
     <a href="use-cases.html">Use cases</a>
     <a href="get-started.html">Get started</a>
   </nav>
   <a class="cta" href="index.html#install">Install</a>
+  <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div></header>
 
 <main>
@@ -48,7 +50,7 @@
     <p class="verdict" id="v-payments"></p>
   </header>
   <div class="grid2">
-    <figure class="figure"><h3>The system</h3><svg id="a-payments" viewBox="0 0 640 260" role="img" aria-label="Merchants, gateway, fraud service and card network"></svg></figure>
+    <figure class="figure"><h3>The system</h3><div class="scroll"><svg id="a-payments" viewBox="0 0 640 260" role="img" aria-label="Merchants, gateway, fraud service and card network"></svg></div></figure>
     <figure class="figure"><h3>Authorizations approved per second (one replication)</h3><svg id="c-payments" viewBox="0 0 640 300" role="img" aria-label="Approved authorizations per second for each design"></svg><div class="legend" id="l-payments"></div></figure>
   </div>
   <table class="data" id="t-payments"></table>
@@ -72,7 +74,7 @@
     <p class="verdict" id="v-ledger"></p>
   </header>
   <div class="grid2">
-    <figure class="figure"><h3>The system</h3><svg id="a-ledger" viewBox="0 0 640 260" role="img" aria-label="Transfers service writing to a replicated ledger across three zones"></svg></figure>
+    <figure class="figure"><h3>The system</h3><div class="scroll"><svg id="a-ledger" viewBox="0 0 640 260" role="img" aria-label="Transfers service writing to a replicated ledger across three zones"></svg></div></figure>
     <figure class="figure"><h3>Confirmed transfers lost in the failover, per replication</h3><svg id="c-ledger" viewBox="0 0 640 300" role="img" aria-label="Lost writes per replication for each replication mode"></svg></figure>
   </div>
   <table class="data" id="t-ledger"></table>
@@ -96,7 +98,7 @@
     <p class="verdict" id="v-flash"></p>
   </header>
   <div class="grid2">
-    <figure class="figure"><h3>The system</h3><svg id="a-flash" viewBox="0 0 640 260" role="img" aria-label="Shoppers, API, cache and Postgres"></svg></figure>
+    <figure class="figure"><h3>The system</h3><div class="scroll"><svg id="a-flash" viewBox="0 0 640 260" role="img" aria-label="Shoppers, API, cache and Postgres"></svg></div></figure>
     <figure class="figure"><h3>Pages served per second when the cache restarts at 100 s (one replication)</h3><svg id="c-flash" viewBox="0 0 640 300" role="img" aria-label="Pages served per second for each design with a cache restart"></svg><div class="legend" id="l-flash"></div></figure>
   </div>
   <table class="data" id="t-flash"></table>
@@ -120,7 +122,7 @@
     <p class="verdict" id="v-dispatch"></p>
   </header>
   <div class="grid2">
-    <figure class="figure"><h3>The system</h3><svg id="a-dispatch" viewBox="0 0 640 260" role="img" aria-label="Order API, topic with partitions, dispatchers and routing service"></svg></figure>
+    <figure class="figure"><h3>The system</h3><div class="scroll"><svg id="a-dispatch" viewBox="0 0 640 260" role="img" aria-label="Order API, topic with partitions, dispatchers and routing service"></svg></div></figure>
     <figure class="figure"><h3>Orders dispatched and still waiting at the end of the run</h3><svg id="c-dispatch" viewBox="0 0 640 300" role="img" aria-label="Acknowledged and waiting orders for each design"></svg><div class="legend"><span><i style="background:#7fd1b9"></i>dispatched</span><span><i style="background:#ff6b5b"></i>still waiting</span></div></figure>
   </div>
   <table class="data" id="t-dispatch"></table>
@@ -144,7 +146,7 @@
     <p class="verdict" id="v-checkout"></p>
   </header>
   <div class="grid2">
-    <figure class="figure"><h3>The system</h3><svg id="a-checkout" viewBox="0 0 640 260" role="img" aria-label="Storefront, inventory, orders and payment provider across two zones"></svg></figure>
+    <figure class="figure"><h3>The system</h3><div class="scroll"><svg id="a-checkout" viewBox="0 0 640 260" role="img" aria-label="Storefront, inventory, orders and payment provider across two zones"></svg></div></figure>
     <div class="figure"><h3>What the optimizer did</h3><div class="stats" id="s-checkout" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div></div>
   </div>
   <div class="grid2">

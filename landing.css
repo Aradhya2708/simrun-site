@@ -291,3 +291,27 @@ footer div a { display: block; margin-top: 8px; color: var(--muted); width: fit-
 #uses .more-uses { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 12px; font-size: 0 }
 #uses .more-uses a { font-size: 16px; text-decoration: none; border: 1px solid #f4ede060; border-radius: 999px; padding: 9px 18px; color: #f4ede0 }
 #uses .more-uses a:hover { border-color: #ff6b5b }
+
+/* --- the menu button on small screens (menu.js) --- */
+.menu-toggle, .links .menu-only { display: none }
+.menu-toggle { place-items: center; width: 44px; height: 44px; margin-right: -8px; border-radius: 10px; color: var(--cream, #f4ede0) }
+.menu-toggle svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round }
+nav[data-open] .menu-toggle svg path { d: path("M6 6L18 18M18 6L6 18") }
+@media (max-width: 740px) {
+  nav { position: relative }
+  .links, .docs { display: none }
+  .menu-toggle { display: grid; margin-left: auto }
+  nav[data-open] .links {
+    display: flex; flex-direction: column; align-items: stretch; gap: 0; position: absolute; z-index: 30;
+    top: 100%; left: -5vw; right: -5vw; margin: 0; padding: 6px 5vw 16px; font-size: 17px;
+    background: #14213d; border-block: 1px solid #f4ede02e; box-shadow: 0 18px 30px #0008;
+  }
+  nav[data-open] .links a, nav[data-open] .links a:first-child, nav[data-open] .links .menu-only {
+    display: block; padding: 14px 0; border-bottom: 1px solid #f4ede02e
+  }
+  nav[data-open] .links a:last-child { border-bottom: 0 }
+  #uses .more-uses a { white-space: normal; padding-block: 11px }
+  footer a { display: inline-block; padding-block: 10px }
+  .actions a:not(.primary), .actions button, #install a:not(.primary), #install button { padding-block: 11px }
+  .brand { padding-block: 9px }
+}

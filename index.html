@@ -15,6 +15,7 @@
 <script defer src="replay-data.js"></script>
 <script defer src="replay.js"></script>
 <script defer src="landing.js"></script>
+<script defer src="menu.js"></script>
 </head>
 <body>
 <div id="opening" hidden>
@@ -38,18 +39,20 @@
   <div class="signal" aria-hidden="true">
     <canvas></canvas><canvas></canvas>
   </div>
-  <nav aria-label="Main">
+  <nav aria-label="Main" data-menu>
     <a class="brand" href="#overview" aria-label="SimRUN, replay intro" title="Replay intro"><img src="brand/simrun.svg" alt="simrun" width="130" height="31"></a>
-    <div class="links">
+    <div class="links" id="main-links">
       <a href="how-it-works.html">How it works</a>
       <a href="examples.html">Examples</a>
       <a href="use-cases.html">Use cases</a>
+      <a class="menu-only" href="get-started.html">Get started</a>
       <a href="#install">Install</a>
     </div>
     <a class="docs" href="get-started.html" aria-label="Get started">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10-1v14"/></svg>
       <span>Get started</span>
     </a>
+    <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="main-links" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </nav>
 
   <div class="demo" aria-label="Checkout design walkthrough" role="group">
