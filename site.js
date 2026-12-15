@@ -7,6 +7,14 @@
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const COLORS = { cream: "#f4ede0", coral: "#ff6b5b", coralSoft: "#ffab9f", mint: "#7fd1b9", amber: "#f2c66d",
                    muted: "#c5cedf", dim: "#8d9bb5", navy: "#14213d" };
+  // On phones each figure is laid out for a 340-unit-wide box (stacked rather than side by side).
+  const NARROW = window.matchMedia("(max-width: 700px)").matches;
+  const narrowBox = (svg, height) => {
+    if (!NARROW) return false;
+    svg.setAttribute("viewBox", `0 0 340 ${height}`);
+    svg.closest(".scroll")?.classList.remove("scroll");
+    return true;
+  };
   const HUES = ["#ffab9f", "#7fd1b9", "#f2c66d", "#9fb8ff", "#e7a6ff", "#f4ede0", "#8fe0e8", "#ffcf9e"];
 
   function el(tag, attrs = {}, parent = null, text = null) {
@@ -66,24 +74,31 @@
     if (!svg) return;
     const stages = [["Model", ".sim, drawing or agent"], ["Check", "compiler + echo"], ["Simulate", "C++ event engine"],
                     ["Analyse", "replications, intervals"], ["Optimize", "search the sizes"], ["Review", "report, SQL, MCP"]];
-    const xs = stages.map((_, i) => 90 + i * 184);
+    const N = narrowBox(svg, 410);
+    // positions: a row on wide screens, a column on phones
+    const P = stages.map((_, i) => (N ? [150, 34 + i * 68] : [90 + i * 184, 92]));
+    const xs = P.map((p) => p[0]);
     const y = 92;
     for (let i = 0; i < stages.length - 1; i++) {
-      const d = `M${xs[i] + 70},${y} L${xs[i + 1] - 70},${y}`;
+      const d = N ? `M150,${P[i][1] + 24} L150,${P[i + 1][1] - 24}` : `M${xs[i] + 70},${y} L${xs[i + 1] - 70},${y}`;
       el("path", { d, class: "svg-edge" }, svg);
       for (let k = 0; k < 2; k++) {
         const dot = el("circle", { r: 3.2, class: "svg-dot" }, svg);
         if (!reduced) el("animateMotion", { dur: "2.4s", repeatCount: "indefinite", begin: `-${k * 1.2 + i * 0.25}s`, path: d }, dot);
-        else dot.setAttribute("transform", `translate(${(xs[i] + xs[i + 1]) / 2},${y})`);
+        else dot.setAttribute("transform", `translate(${(xs[i] + xs[i + 1]) / 2},${(P[i][1] + P[i + 1][1]) / 2})`);
       }
     }
     // the optimizer proposes candidates back to the simulator
-    const back = `M${xs[4]},${y - 28} C${xs[4]},${y - 82} ${xs[2]},${y - 82} ${xs[2]},${y - 28}`;
+    const back = N ? `M245,${P[4][1]} C312,${P[4][1]} 312,${P[2][1]} 245,${P[2][1]}`
+                   : `M${xs[4]},${y - 28} C${xs[4]},${y - 82} ${xs[2]},${y - 82} ${xs[2]},${y - 28}`;
     el("path", { d: back, class: "svg-edge dashed" }, svg);
-    el("text", { x: (xs[2] + xs[4]) / 2, y: y - 70, "text-anchor": "middle", class: "svg-small" }, svg, "candidate designs");
+    if (N) {
+      const my = P[3][1];
+      el("text", { x: 326, y: my, "text-anchor": "middle", class: "svg-small", transform: `rotate(90 326 ${my})` }, svg, "candidate designs");
+    } else el("text", { x: (xs[2] + xs[4]) / 2, y: y - 70, "text-anchor": "middle", class: "svg-small" }, svg, "candidate designs");
     const dot = el("circle", { r: 3.2, class: "svg-dot fail" }, svg);
     if (!reduced) el("animateMotion", { dur: "3s", repeatCount: "indefinite", path: back }, dot);
-    stages.forEach(([label, sub], i) => node(svg, xs[i], y, 140, 52, label, sub, i === 2 || i === 4 ? "hot" : ""));
+    stages.forEach(([label, sub], i) => node(svg, P[i][0], P[i][1], N ? 190 : 140, N ? 48 : 52, label, sub, i === 2 || i === 4 ? "hot" : ""));
   }
 
   // --- 02 the event loop ----------------------------------------------------------------------------
@@ -104,18 +119,20 @@
     const arrivals = events.filter((e) => e.k === 0);
     arrivals.forEach((e, i) => { e.after = i ? events.indexOf(arrivals[i - 1]) : -1; });
 
-    const pos = { users: [330, 250], api: [462, 140], db: [590, 250] };
+    const N = narrowBox(svg, 500);
+    const pos = N ? { users: [62, 470], api: [170, 404], db: [278, 470] } : { users: [330, 250], api: [462, 140], db: [590, 250] };
     el("text", { x: 18, y: 28, class: "svg-small" }, svg, "FUTURE EVENTS (sorted by time)");
-    el("path", { d: "M330,250 L462,140 L590,250", class: "svg-edge" }, svg);
+    el("path", { d: `M${pos.users} L${pos.api} L${pos.db}`, class: "svg-edge" }, svg);
     node(svg, ...pos.users, 92, 40, "users", "workload");
     node(svg, ...pos.api, 92, 40, "api", null, "hot");
     node(svg, ...pos.db, 92, 40, "db");
-    const clock = el("text", { x: 620, y: 34, "text-anchor": "end", class: "svg-label", style: "font-size:22px" }, svg, "t = 0 ms");
-    el("text", { x: 620, y: 54, "text-anchor": "end", class: "svg-small" }, svg, "simulated clock");
+    const clock = el("text", N ? { x: 18, y: 346, class: "svg-label", style: "font-size:22px" }
+                               : { x: 620, y: 34, "text-anchor": "end", class: "svg-label", style: "font-size:22px" }, svg, "t = 0 ms");
+    el("text", N ? { x: 18, y: 366, class: "svg-small" } : { x: 620, y: 54, "text-anchor": "end", class: "svg-small" }, svg, "simulated clock");
     const rows = [];
     for (let i = 0; i < 7; i++) {
       const g = el("g", { transform: `translate(18,${46 + i * 38})` }, svg);
-      el("rect", { width: 236, height: 32, rx: 7, fill: i ? "#14213d" : "#ff6b5b22", stroke: i ? "#f4ede030" : "#ff6b5b" }, g);
+      el("rect", { width: N ? 304 : 236, height: 32, rx: 7, fill: i ? "#14213d" : "#ff6b5b22", stroke: i ? "#f4ede030" : "#ff6b5b" }, g);
       const dot = el("circle", { cx: 16, cy: 16, r: 5 }, g);
       const time = el("text", { x: 30, y: 21, class: "svg-mono" }, g);
       const what = el("text", { x: 92, y: 21, class: "svg-small" }, g);
@@ -195,36 +212,40 @@
                     rate: rate(t) });
     }
 
+    // phones: arrivals, queue, cores and charts stacked; wide: queue and cores side by side
+    const N = narrowBox(svg, 412);
+    const QX = N ? 20 : 76, QY = N ? 92 : 96, QS = N ? 25 : 26, CX1 = N ? 320 : 620, MID = N ? 170 : 320, C0 = N ? 262 : 178;
     el("text", { x: 20, y: 30, class: "svg-small" }, svg, "ARRIVALS");
     const rateText = el("text", { x: 20, y: 50, class: "svg-label" }, svg);
-    el("path", { d: "M20,110 L66,110", class: "svg-edge" }, svg);
-    el("text", { x: 76, y: 70, class: "svg-small" }, svg, `QUEUE (limit ${LIMIT})`);
+    if (!N) el("path", { d: "M20,110 L66,110", class: "svg-edge" }, svg);
+    el("text", { x: QX, y: N ? 82 : 70, class: "svg-small" }, svg, `QUEUE (limit ${LIMIT})`);
     const slots = [];
     for (let i = 0; i < LIMIT; i++) {
-      el("rect", { x: 76 + i * 26, y: 96, width: 22, height: 28, rx: 5, fill: "none", stroke: "#f4ede030" }, svg);
-      slots.push(el("circle", { cx: 87 + (LIMIT - 1 - i) * 26, cy: 110, r: 7 }, svg));
+      el("rect", { x: QX + i * QS, y: QY, width: QS - 4, height: 28, rx: 5, fill: "none", stroke: "#f4ede030" }, svg);
+      slots.push(el("circle", { cx: QX + (QS - 4) / 2 + (LIMIT - 1 - i) * QS, cy: QY + 14, r: 7 }, svg));
     }
-    el("text", { x: 410, y: 30, class: "svg-small" }, svg, "CORES");
+    el("text", { x: N ? 20 : 410, y: N ? 150 : 30, class: "svg-small" }, svg, "CORES");
     const coreDots = [];
     for (let c = 0; c < CORES; c++) {
-      el("rect", { x: 410 + (c % 2) * 62, y: 44 + Math.floor(c / 2) * 62, width: 54, height: 54, rx: 9, fill: "#14213d", stroke: "#f4ede070" }, svg);
-      coreDots.push(el("circle", { cx: 437 + (c % 2) * 62, cy: 71 + Math.floor(c / 2) * 62, r: 9 }, svg));
+      const x = N ? 20 + c * 62 : 410 + (c % 2) * 62, y = N ? 160 : 44 + Math.floor(c / 2) * 62;
+      el("rect", { x, y, width: 54, height: 54, rx: 9, fill: "#14213d", stroke: "#f4ede070" }, svg);
+      coreDots.push(el("circle", { cx: x + 27, cy: y + 27, r: 9 }, svg));
     }
-    el("path", { d: "M546,110 L620,110", class: "svg-edge" }, svg);
-    const dropText = el("text", { x: 620, y: 92, "text-anchor": "end", class: "svg-small" }, svg);
+    if (!N) el("path", { d: "M546,110 L620,110", class: "svg-edge" }, svg);
+    const dropText = el("text", N ? { x: 320, y: 150, "text-anchor": "end", class: "svg-small" } : { x: 620, y: 92, "text-anchor": "end", class: "svg-small" }, svg);
     // strip charts: utilization and mean latency
     const chart = (y, label, max, color) => {
       el("text", { x: 20, y: y - 6, class: "svg-small" }, svg, label);
-      el("line", { x1: 20, x2: 620, y1: y + 46, y2: y + 46, class: "svg-axis" }, svg);
+      el("line", { x1: 20, x2: CX1, y1: y + 46, y2: y + 46, class: "svg-axis" }, svg);
       const line = el("path", { fill: "none", stroke: color, "stroke-width": 2 }, svg);
-      const value = el("text", { x: 620, y: y - 6, "text-anchor": "end", class: "svg-label" }, svg);
+      const value = el("text", { x: CX1, y: y - 6, "text-anchor": "end", class: "svg-label" }, svg);
       return { line, value, max, y };
     };
-    const util = chart(178, "UTILIZATION", 1, COLORS.amber);
-    const lat = chart(246, "MEAN LATENCY (last 5 s)", 8, COLORS.coralSoft);
-    el("line", { x1: 320, x2: 320, y1: 168, y2: 292, stroke: "#f4ede040", "stroke-dasharray": "3 4" }, svg);
-    el("text", { x: 326, y: 300, class: "svg-small" }, svg, "arrivals speed up");
-    const path = (key, c, upto) => frames.slice(0, upto).map((f, i) => `${i ? "L" : "M"}${(20 + (f.t / HORIZON) * 600).toFixed(1)},${(c.y + 46 - Math.min(1, f[key] / c.max) * 46).toFixed(1)}`).join("");
+    const util = chart(C0, "UTILIZATION", 1, COLORS.amber);
+    const lat = chart(C0 + 68, "MEAN LATENCY (last 5 s)", 8, COLORS.coralSoft);
+    el("line", { x1: MID, x2: MID, y1: C0 - 10, y2: C0 + 114, stroke: "#f4ede040", "stroke-dasharray": "3 4" }, svg);
+    el("text", { x: MID + 6, y: C0 + 122, class: "svg-small" }, svg, "arrivals speed up");
+    const path = (key, c, upto) => frames.slice(0, upto).map((f, i) => `${i ? "L" : "M"}${(20 + (f.t / HORIZON) * (CX1 - 20)).toFixed(1)},${(c.y + 46 - Math.min(1, f[key] / c.max) * 46).toFixed(1)}`).join("");
     return {
       step(ms) {
         const k = Math.min(frames.length - 1, Math.floor((Math.min(ms, MS) / MS) * (frames.length - 1)));
@@ -244,7 +265,8 @@
 
   // --- 04 a retry storm (a fluid model, for illustration) ----------------------------------------------
   function retry(svg) {
-    const X0 = 50, X1 = 620, Y0 = 250, Y1 = 40, T = 80, MAXY = 260, MS = 9000;
+    const N = narrowBox(svg, 352);
+    const X0 = N ? 44 : 50, X1 = N ? 320 : 620, Y0 = 250, Y1 = 40, T = 80, MAXY = 260, MS = 9000;
     const sx = (t) => X0 + (t / T) * (X1 - X0), sy = (v) => Y0 - (Math.min(v, MAXY) / MAXY) * (Y0 - Y1);
     const pts = [];
     let q = 0;
@@ -261,7 +283,7 @@
       el("text", { x: X0 - 8, y: sy(v) + 4, "text-anchor": "end", class: "svg-small" }, svg, v);
     }
     el("rect", { x: sx(20), y: Y1, width: sx(40) - sx(20), height: Y0 - Y1, fill: "#ff6b5b14" }, svg);
-    el("text", { x: sx(30), y: Y1 - 10, "text-anchor": "middle", class: "svg-small" }, svg, "backend 3x slower");
+    el("text", { x: sx(30), y: N ? Y1 + 16 : Y1 - 10, "text-anchor": "middle", class: "svg-small" }, svg, N ? "3x slower" : "backend 3x slower");
     el("text", { x: X0, y: 280, class: "svg-small" }, svg, "0 s");
     el("text", { x: X1, y: 280, "text-anchor": "end", class: "svg-small" }, svg, `${T} s`);
     el("text", { x: 14, y: 24, class: "svg-small" }, svg, "CALLS PER SECOND");
@@ -269,10 +291,11 @@
     const cap = line("cap", COLORS.cream, "5 5"), offered = line("offered", COLORS.coral), good = line("good", COLORS.mint);
     const legend = [["backend capacity", COLORS.cream], ["calls reaching the backend", COLORS.coral], ["requests answered in time", COLORS.mint]];
     legend.forEach(([label, color], i) => {
-      el("rect", { x: 70 + i * 190, y: 292, width: 10, height: 10, rx: 2, fill: color }, svg);
-      el("text", { x: 86 + i * 190, y: 301, class: "svg-small" }, svg, label);
+      const lx = N ? X0 : 70 + i * 190, ly = N ? 296 + i * 19 : 292;
+      el("rect", { x: lx, y: ly, width: 10, height: 10, rx: 2, fill: color }, svg);
+      el("text", { x: lx + 16, y: ly + 9, class: "svg-small" }, svg, label);
     });
-    const note = el("text", { x: sx(60), y: sy(230), "text-anchor": "middle", class: "svg-label", fill: COLORS.coralSoft, opacity: 0 }, svg,
+    const note = el("text", { x: N ? X1 : sx(60), y: sy(230), "text-anchor": N ? "end" : "middle", class: "svg-label", fill: COLORS.coralSoft, opacity: 0 }, svg,
       "still failing after it recovered");
     const d = (key, n) => pts.slice(0, n).map((p, i) => `${i ? "L" : "M"}${sx(p.t).toFixed(1)},${sy(p[key]).toFixed(1)}`).join("");
     return {
@@ -290,37 +313,47 @@
   // --- 05 the same requests in two designs ---------------------------------------------------------------
   function paired(svg) {
     const r = rng(5);
-    const N = 14, MS = 9000;
-    const reqs = Array.from({ length: N }, (_, i) => {
+    const N_REQ = 14, MS = 9000;
+    const reqs = Array.from({ length: N_REQ }, (_, i) => {
       const work = expo(r, 1) + 0.3;
       return { i, born: i * 420 + r() * 200, a: 40 + work * 55 + r() * 0 + (i % 4 === 0 ? 70 : 0), b: 28 + work * 32 };
     });
     // the extra queueing in design A hits the same requests (every 4th, arriving in a burst) in both views
+    // phones: the two lanes, then the latency chart below them; wide: side by side
+    const N = narrowBox(svg, 492);
+    const LANE = N ? 300 : 400, PX = N ? 20 : 440, PW = N ? 300 : 180, PY = N ? 218 : 50, AXIS = N ? 368 : 200;
     const lanes = [["Design A · one database", 70, "a"], ["Design B · read replica", 150, "b"]];
     lanes.forEach(([label, y]) => {
       el("text", { x: 20, y: y - 22, class: "svg-small" }, svg, label.toUpperCase());
-      el("line", { x1: 20, x2: 420, y1: y, y2: y, class: "svg-axis" }, svg);
+      el("line", { x1: 20, x2: 20 + LANE, y1: y, y2: y, class: "svg-axis" }, svg);
     });
-    el("text", { x: 440, y: 28, class: "svg-small" }, svg, "LATENCY OF EACH REQUEST");
-    const LX = (ms) => 440 + Math.min(ms, 260) / 260 * 180;
-    el("line", { x1: 440, x2: 620, y1: 200, y2: 200, class: "svg-axis" }, svg);
-    [0, 100, 200].forEach((v) => el("text", { x: LX(v), y: 218, "text-anchor": "middle", class: "svg-small" }, svg, `${v} ms`));
+    el("text", { x: PX, y: N ? 202 : 28, class: "svg-small" }, svg, "LATENCY OF EACH REQUEST");
+    const LX = (ms) => PX + Math.min(ms, 260) / 260 * PW;
+    el("line", { x1: PX, x2: PX + PW, y1: AXIS, y2: AXIS, class: "svg-axis" }, svg);
+    [0, 100, 200].forEach((v) => el("text", { x: LX(v), y: AXIS + 18, "text-anchor": "middle", class: "svg-small" }, svg, `${v} ms`));
     const dotsA = [], dotsB = [], pairs = [];
     reqs.forEach((q) => {
       const color = HUES[q.i % HUES.length];
       dotsA.push(el("circle", { r: 6, cy: 70, fill: color, opacity: 0 }, svg));
       dotsB.push(el("circle", { r: 6, cy: 150, fill: color, opacity: 0 }, svg));
-      const y = 50 + q.i * 10.5;
+      const y = PY + q.i * 10.5;
       pairs.push({
         line: el("line", { x1: LX(q.a), x2: LX(q.b), y1: y, y2: y, stroke: color, "stroke-width": 1.4, opacity: 0 }, svg),
         a: el("circle", { cx: LX(q.a), cy: y, r: 3.2, fill: COLORS.coral, opacity: 0 }, svg),
         b: el("circle", { cx: LX(q.b), cy: y, r: 3.2, fill: COLORS.mint, opacity: 0 }, svg),
       });
     });
-    const meanA = reqs.reduce((s, q) => s + q.a, 0) / N, meanB = reqs.reduce((s, q) => s + q.b, 0) / N;
-    const verdict = el("text", { x: 20, y: 252, class: "svg-label", opacity: 0 }, svg,
-      `Same ${N} requests: B is faster on every one, by ${Math.round(meanA - meanB)} ms on average.`);
-    el("text", { x: 20, y: 272, class: "svg-small" }, svg, "Request arrival times and work drawn once, used by both designs.");
+    const meanA = reqs.reduce((s, q) => s + q.a, 0) / N_REQ, meanB = reqs.reduce((s, q) => s + q.b, 0) / N_REQ;
+    const lines = (y, cls, parts, opacity) => {
+      const t = el("text", { x: 20, y, class: cls, opacity }, svg);
+      parts.forEach((p, i) => el("tspan", { x: 20, dy: i ? (cls === "svg-label" ? 19 : 17) : 0 }, t, p));
+      return t;
+    };
+    const by = Math.round(meanA - meanB);
+    const verdict = NARROW ? lines(420, "svg-label", [`Same ${N_REQ} requests: B is faster on`, `every one, by ${by} ms on average.`], 0)
+                           : lines(252, "svg-label", [`Same ${N_REQ} requests: B is faster on every one, by ${by} ms on average.`], 0);
+    if (NARROW) lines(464, "svg-small", ["Request arrival times and work drawn once,", "used by both designs."], 1);
+    else lines(272, "svg-small", ["Request arrival times and work drawn once, used by both designs."], 1);
     const travel = (lat) => lat * 9;  // ms of animation for the request's trip
     return {
       step(ms) {
@@ -330,14 +363,14 @@
             const p = (ms - q.born) / travel(q[key]);
             const dot = dots[k];
             dot.setAttribute("opacity", p > 0 && p < 1 ? 1 : 0);
-            dot.setAttribute("cx", 20 + Math.max(0, Math.min(1, p)) * 400);
+            dot.setAttribute("cx", 20 + Math.max(0, Math.min(1, p)) * LANE);
             const end = p >= 1;
             pairs[k][key].setAttribute("opacity", end ? 1 : 0);
             if (key === "b" && end && (ms - q.born) / travel(q.a) >= 1) { pairs[k].line.setAttribute("opacity", 0.8); finished++; }
           }
         });
-        verdict.setAttribute("opacity", finished === N ? 1 : 0);
-        return ms >= MS && finished === N;
+        verdict.setAttribute("opacity", finished === N_REQ ? 1 : 0);
+        return ms >= MS && finished === N_REQ;
       },
     };
   }
@@ -345,7 +378,8 @@
   // --- 06 a confidence interval narrowing ---------------------------------------------------------------
   function ci(svg) {
     const r = rng(3);
-    const TARGET = 100, N = 12, X0 = 70, X1 = 600, Y0 = 240, Y1 = 40, LO = 50, HI = 140;
+    const NB = narrowBox(svg, 330);
+    const TARGET = 100, N = 12, X0 = NB ? 56 : 70, X1 = NB ? 320 : 600, Y0 = 240, Y1 = 40, LO = 50, HI = 140;
     const runs = Array.from({ length: N }, () => 84 + normal(r) * 11);
     const T95 = [0, 12.71, 4.30, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31, 2.26, 2.23, 2.20, 2.18];
     const sy = (v) => Y0 - ((Math.max(LO, Math.min(HI, v)) - LO) / (HI - LO)) * (Y0 - Y1);
@@ -360,8 +394,10 @@
     const band = el("rect", { x: X0, width: X1 - X0, fill: "#7fd1b922", stroke: "none" }, svg);
     const mean = el("line", { x1: X0, x2: X1, stroke: COLORS.mint, "stroke-width": 2 }, svg);
     const dots = runs.map((v, i) => el("circle", { cx: sx(i), cy: sy(v), r: 5, fill: COLORS.cream, opacity: 0 }, svg));
-    const label = el("text", { x: X0, y: 272, class: "svg-label" }, svg);
-    const verdictText = el("text", { x: X1, y: 272, "text-anchor": "end", class: "svg-label" }, svg);
+    // phones: three lines (replications, interval, verdict); wide: one line with the verdict at the right
+    const label = el("text", { x: NB ? 14 : X0, y: 272, class: "svg-label" }, svg);
+    const label2 = NB ? el("text", { x: 14, y: 292, class: "svg-small" }, svg) : null;
+    const verdictText = el("text", NB ? { x: 14, y: 318, class: "svg-label" } : { x: X1, y: 272, "text-anchor": "end", class: "svg-label" }, svg);
     const STEP = 900;
     return {
       step(ms) {
@@ -374,7 +410,9 @@
         band.setAttribute("y", sy(m + half));
         band.setAttribute("height", Math.max(1, sy(m - half) - sy(m + half)));
         mean.setAttribute("y1", sy(m)); mean.setAttribute("y2", sy(m));
-        label.textContent = `${n} replications: ${m.toFixed(1)} ms, 95% interval ${(m - half).toFixed(1)} to ${(m + half).toFixed(1)}`;
+        const interval = `95% interval ${(m - half).toFixed(1)} to ${(m + half).toFixed(1)}`;
+        label.textContent = label2 ? `${n} replications: mean p99 ${m.toFixed(1)} ms` : `${n} replications: ${m.toFixed(1)} ms, ${interval}`;
+        if (label2) label2.textContent = interval;
         const met = m + half < TARGET, missed = m - half > TARGET;
         verdictText.textContent = met ? "met" : missed ? "violated" : "uncertain: run more";
         verdictText.setAttribute("fill", met ? COLORS.mint : missed ? COLORS.coral : COLORS.amber);
@@ -399,15 +437,16 @@
       ["L2 a short run passes", looked - pruned.L0 - pruned.L1 - pruned.L2, `${pruned.L2} failed a short run`],
       ["L3 simulated in full", full, data ? `${data.counts.feasible} met every target` : ""],
     ];
-    const W = 400, X = 20, scale = (n, i) => i === 0 ? W : Math.max(14, (Math.log(n + 1) / Math.log(looked + 1)) * W * 0.86);
+    const N = narrowBox(svg, 392);
+    const W = N ? 300 : 400, X = 20, ROW = N ? 62 : 50, scale = (n, i) => i === 0 ? W : Math.max(14, (Math.log(n + 1) / Math.log(looked + 1)) * W * 0.86);
     const bars = rows.map(([label, n, side], i) => {
-      const y = 22 + i * 50;
+      const y = (N ? 14 : 22) + i * ROW;
       const g = el("g", { opacity: 0 }, svg);
       const w = scale(n, i);
       el("rect", { x: X + (W - w) / 2, y, width: w, height: 34, rx: 8, fill: i === rows.length - 1 ? "#7fd1b955" : i === 0 ? "#f4ede018" : "#ff6b5b26",
                    stroke: i === rows.length - 1 ? COLORS.mint : "#f4ede040" }, g);
       el("text", { x: X + W / 2, y: y + 22, "text-anchor": "middle", class: "svg-label" }, g, `${fmt(n)}  ${label}`);
-      if (side) el("text", { x: X + W + 18, y: y + 22, class: "svg-small", fill: i === rows.length - 1 ? COLORS.mint : COLORS.muted }, g, side);
+      if (side) el("text", { x: N ? X + W / 2 : X + W + 18, y: N ? y + 51 : y + 22, "text-anchor": N ? "middle" : "start", class: "svg-small", fill: i === rows.length - 1 ? COLORS.mint : COLORS.muted }, g, side);
       return g;
     });
     const caption = document.getElementById("funnel-caption");
@@ -422,7 +461,8 @@
 
   // --- 08 the boundary walk ---------------------------------------------------------------------------------
   function walk(svg) {
-    const COLS = 8, ROWS = 8, CELL = 34, OX = 90, OY = 300;
+    const N = narrowBox(svg, 500);
+    const COLS = 8, ROWS = 8, CELL = N ? 32 : 34, OX = N ? 54 : 90, OY = N ? 290 : 300;
     const feasible = (x, y) => y >= 2 && x * y >= 16;                 // truth (unknown to the search)
     const cost = (x, y) => x * (y * 10 + 20);
     const cx = (x) => OX + (x - 1) * CELL + CELL / 2, cy = (y) => OY - (y - 1) * CELL - CELL / 2;
@@ -434,16 +474,18 @@
     for (let x = 1; x <= COLS; x++) el("text", { x: cx(x), y: OY + 18, "text-anchor": "middle", class: "svg-small" }, svg, x);
     for (let y = 1; y <= ROWS; y++) el("text", { x: OX - 10, y: cy(y) + 4, "text-anchor": "end", class: "svg-small" }, svg, y * 2);
     el("text", { x: OX + (COLS * CELL) / 2, y: OY + 40, "text-anchor": "middle", class: "svg-small" }, svg, "replicas");
-    el("text", { x: 28, y: OY - (ROWS * CELL) / 2, "text-anchor": "middle", class: "svg-small", transform: `rotate(-90 28 ${OY - (ROWS * CELL) / 2})` }, svg, "cores per replica");
+    const AX = N ? 16 : 28;
+    el("text", { x: AX, y: OY - (ROWS * CELL) / 2, "text-anchor": "middle", class: "svg-small", transform: `rotate(-90 ${AX} ${OY - (ROWS * CELL) / 2})` }, svg, "cores per replica");
     const trail = el("path", { fill: "none", stroke: COLORS.cream, "stroke-width": 2, "stroke-dasharray": "4 3" }, svg);
     const cursor = el("rect", { width: CELL, height: CELL, rx: 8, fill: "none", stroke: COLORS.cream, "stroke-width": 2.5, opacity: 0 }, svg);
-    const LX = OX + COLS * CELL + 22;
-    const status = el("text", { x: LX, y: 40, class: "svg-label" }, svg);
-    const status2 = el("text", { x: LX, y: 60, class: "svg-small" }, svg);
-    const counter = el("text", { x: LX, y: 92, class: "svg-small" }, svg);
+    // the status and legend: beside the grid on wide screens, under it on phones
+    const LX = N ? 14 : OX + COLS * CELL + 22, SY = N ? 366 : 40, LY = N ? 432 : 230;
+    const status = el("text", { x: LX, y: SY, class: "svg-label" }, svg);
+    const status2 = el("text", { x: LX, y: SY + 20, class: "svg-small" }, svg);
+    const counter = el("text", { x: LX, y: SY + 42, class: "svg-small" }, svg);
     [["meets every target", COLORS.mint], ["misses a target", COLORS.coral], ["decided without a run", "#f4ede033"]].forEach(([l, c], i) => {
-      el("rect", { x: LX, y: 230 + i * 22, width: 12, height: 12, rx: 3, fill: c }, svg);
-      el("text", { x: LX + 20, y: 240 + i * 22, class: "svg-small" }, svg, l);
+      el("rect", { x: LX, y: LY + i * 22, width: 12, height: 12, rx: 3, fill: c }, svg);
+      el("text", { x: LX + 20, y: LY + 10 + i * 22, class: "svg-small" }, svg, l);
     });
 
     // plan the walk (the same rules as S2, on a toy problem): known infeasible points prune everything

@@ -36,9 +36,20 @@
   };
 
   // --- architecture diagrams: boxes, zones, flowing requests, a marked fault ---------------------------------
-  function arch(id, spec) {
+  // On phones a diagram uses its `narrow` layout: the flow runs top to bottom instead of left to right.
+  function arch(id, wide) {
     const svg = $(id);
     if (!svg) return;
+    const nw = NARROW && wide.narrow;
+    const spec = !nw ? wide : {
+      zones: nw.zones || [],
+      nodes: wide.nodes.map((n) => ({ ...n, ...(nw.nodes[n.id] || {}) })),
+      edges: wide.edges.map((e, i) => ({ ...e, path: undefined, dx: 0, dy: 0, ...((nw.edges || {})[i] || {}) })),
+    };
+    if (nw) {
+      svg.setAttribute("viewBox", `0 0 ${nw.size[0]} ${nw.size[1]}`);
+      svg.closest(".scroll")?.classList.remove("scroll");
+    }
     const at = Object.fromEntries(spec.nodes.map((n) => [n.id, n]));
     (spec.zones || []).forEach((z) => {
       el("rect", { x: z.x, y: z.y, width: z.w, height: z.h, rx: 14, fill: "#f4ede006", stroke: z.down ? "#ff6b5b88" : "#f4ede030", "stroke-dasharray": "5 5" }, svg);
@@ -48,7 +59,10 @@
       const a = at[e.from], b = at[e.to];
       const d = e.path || `M${a.x},${a.y} L${b.x},${b.y}`;
       el("path", { d, class: `svg-edge${e.dashed ? " dashed" : ""}` }, svg);
-      if (e.label) el("text", { x: (a.x + b.x) / 2 + (e.dx || 0), y: (a.y + b.y) / 2 + (e.dy || -8), "text-anchor": "middle", class: "svg-small" }, svg, e.label);
+      if (e.label && nw) {  // beside the (mostly vertical) edge
+        const left = e.side === "left";
+        el("text", { x: e.lx ?? (a.x + b.x) / 2 + (left ? -10 : 10), y: e.ly ?? (a.y + b.y) / 2 + 4, "text-anchor": left ? "end" : "start", class: "svg-small" }, svg, e.label);
+      } else if (e.label) el("text", { x: (a.x + b.x) / 2 + (e.dx || 0), y: (a.y + b.y) / 2 + (e.dy || -8), "text-anchor": "middle", class: "svg-small" }, svg, e.label);
       if (e.flow === false) return;
       const n = e.dots || 3;
       for (let k = 0; k < n; k++) {
@@ -68,8 +82,9 @@
       el("text", { x: 0, y: n.sub ? -3 : 5, "text-anchor": "middle" }, g, n.label);
       if (n.sub) el("text", { x: 0, y: 13, "text-anchor": "middle", class: "svg-small" }, g, n.sub);
       if (n.fault) {
-        const f = el("g", { transform: `translate(0,${h / 2 + 18})` }, g);
-        el("text", { x: 0, y: 4, "text-anchor": "middle", class: "svg-small", fill: COLORS.coralSoft }, f, `⚡ ${n.fault}`);
+        const f = n.faultAt ? el("g", { transform: `translate(${n.faultAt[0] - n.x},${n.faultAt[1] - n.y})` }, g)
+                            : el("g", { transform: `translate(0,${h / 2 + 18})` }, g);
+        el("text", { x: 0, y: 4, "text-anchor": n.faultAt ? "end" : "middle", class: "svg-small", fill: COLORS.coralSoft }, f, `⚡ ${n.fault}`);
         if (!reduced) el("animate", { attributeName: "opacity", values: "1;0.35;1", dur: "1.8s", repeatCount: "indefinite" }, f);
       }
     });
@@ -163,6 +178,8 @@
               { id: "f", x: 470, y: 55, label: "fraud scoring", sub: "≈ 4 ms" },
               { id: "n", x: 470, y: 195, label: "card network", sub: "queue 4,000 · 400 threads", w: 160, fault: "3x slower at 60 s for 30 s" }],
       edges: [{ from: "m", to: "g" }, { from: "g", to: "f", label: "60 ms timeout" }, { from: "g", to: "n", fail: true, label: "Auth", dy: 22 }],
+      narrow: { size: [340, 320], nodes: { m: { x: 170, y: 36 }, g: { x: 170, y: 136, w: 156 }, f: { x: 72, y: 256, w: 124 }, n: { x: 236, y: 256, w: 196 } },
+                edges: { 1: { side: "left" } } },
     });
     source("src-payments", Object.entries(ex.model));
     return `Short queue: ${pct(best.avail)} available vs ${pct(naive.avail)}`;
@@ -222,6 +239,10 @@
       edges: [{ from: "c", to: "t" }, { from: "t", to: "l", label: "write" },
               { from: "l", to: "f1", dashed: true, path: "M560,48 C600,70 600,112 545,134", dots: 2, dur: 1.6 },
               { from: "l", to: "f2", dashed: true, path: "M560,48 C640,90 640,190 540,220", dots: 2, dur: 2 }],
+      narrow: { size: [340, 376],
+                zones: [{ x: 8, y: 80, w: 324, h: 90, label: "eu-1a", down: true }, { x: 8, y: 178, w: 324, h: 90, label: "eu-1b" }, { x: 8, y: 276, w: 324, h: 90, label: "eu-1c" }],
+                nodes: { c: { x: 70, y: 36 }, t: { x: 250, y: 36, w: 120 }, l: { x: 170, y: 135, faultAt: [322, 98] }, f1: { x: 170, y: 233 }, f2: { x: 170, y: 321 } },
+                edges: { 1: { side: "left", lx: 204, ly: 70 }, 2: { path: "M245,135 C290,160 290,210 245,233" }, 3: { path: "M240,135 C318,190 318,290 240,321" } } },
     });
     source("src-ledger", Object.entries(ex.model));
     return `Async loses ${range(a.lost)} writes per failover; sync 1 loses none`;
@@ -251,6 +272,8 @@
               { id: "c", x: 460, y: 55, label: "cache (LRU)", sub: "pages, Zipf popularity", cls: "hot", w: 150, fault: "restart at 100 s" },
               { id: "d", x: 460, y: 205, label: "postgres", sub: "pool 64", w: 130 }],
       edges: [{ from: "s", to: "a" }, { from: "a", to: "c", label: "get" }, { from: "a", to: "d", label: "on a miss", dy: 22, dots: 2 }],
+      narrow: { size: [340, 316], nodes: { s: { x: 170, y: 36, w: 176 }, a: { x: 170, y: 136 }, c: { x: 86, y: 256 }, d: { x: 254, y: 256 } },
+                edges: { 1: { side: "left" } } },
     });
     source("src-flash", Object.entries(ex.model));
     return `Bigger cache: +${usd(cache.cost - today.cost)}/month, until the cache restarts`;
@@ -290,6 +313,7 @@
               { id: "d", x: 420, y: 130, label: "dispatchers", sub: "one order at a time", stack: 3, w: 130 },
               { id: "e", x: 580, y: 130, label: "routing", sub: "delivery times", w: 104 }],
       edges: [{ from: "a", to: "t", label: "publish" }, { from: "t", to: "d", label: "ordered" }, { from: "d", to: "e", label: "call" }],
+      narrow: { size: [340, 372], nodes: { a: { x: 150, y: 36, w: 176 }, t: { x: 150, y: 136, w: 170 }, d: { x: 150, y: 236, w: 160 }, e: { x: 150, y: 336, w: 120 } } },
     });
     source("src-dispatch", Object.entries(ex.model));
     return `Backlog ${fmt(today.s.backlog)} → ${fmt(both.s.backlog)} only with both`;
@@ -331,6 +355,9 @@
               { id: "p", x: 568, y: 130, label: "payments", sub: "external, ≈ 270 ms p99", w: 130 }],
       edges: [{ from: "s", to: "f" }, { from: "f", to: "i", label: "Reserve" }, { from: "f", to: "p", label: "Charge", dy: -10, dur: 3 },
               { from: "f", to: "o", label: "Write", dy: 24 }],
+      narrow: { size: [340, 380], zones: [{ x: 8, y: 80, w: 324, h: 206, label: "zones use1-a and use1-b" }],
+                nodes: { s: { x: 170, y: 36, w: 140 }, f: { x: 170, y: 140, w: 140 }, i: { x: 84, y: 244, w: 130 }, o: { x: 256, y: 244, w: 130 }, p: { x: 170, y: 340, w: 180 } },
+                edges: { 1: { side: "left" }, 2: { lx: 178, ly: 304 } } },
     });
     source("src-checkout", [["checkout.sim", c.model], ["checkout_optimize.json", JSON.stringify(c.spec, null, 2)]]);
     return `${usd(c.best.cost_per_month)}/month, ${usd(drawnCost - c.best.cost_per_month)} less than the first draft`;

@@ -288,7 +288,8 @@ footer div a { display: block; margin-top: 8px; color: var(--muted); width: fit-
   *, *::before, *::after { animation: none !important; transition: none !important }
 }
 
-#uses .more-uses { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 12px; font-size: 0 }
+/* font-size 0 hides the spaces between the links; max-width must not be in ch, which would then be 0 */
+#uses .more-uses { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 12px; font-size: 0; max-width: none }
 #uses .more-uses a { font-size: 16px; text-decoration: none; border: 1px solid #f4ede060; border-radius: 999px; padding: 9px 18px; color: #f4ede0 }
 #uses .more-uses a:hover { border-color: #ff6b5b }
 
