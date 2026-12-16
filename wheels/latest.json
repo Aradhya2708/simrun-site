@@ -1,13 +1,16 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "wheels": {
-    "windows": "simrun-0.1.0-cp312-abi3-win_amd64.whl",
-    "linux": "simrun-0.1.0-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+    "windows": "simrun-0.2.0-cp312-abi3-win_amd64.whl",
+    "linux": "simrun-0.2.0-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
     "macos": "simrun-0.1.0-cp312-abi3-macosx_14_0_arm64.whl"
   },
+  "older": {
+    "macos": "0.1.0"
+  },
   "bundles": {
-    "windows": "simrun-0.1.0-windows-x64.mcpb",
-    "linux": "simrun-0.1.0-linux-x64.mcpb",
+    "windows": "simrun-0.2.0-windows-x64.mcpb",
+    "linux": "simrun-0.2.0-linux-x64.mcpb",
     "macos": "simrun-0.1.0-macos-arm64.mcpb"
   }
 }
